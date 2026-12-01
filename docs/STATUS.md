@@ -54,3 +54,8 @@ REDESIGN_V2.md, KWARAVEND_REBRAND_CHANGES.md.
 - Plan gating is ON by default (`NEXT_PUBLIC_FLAG_PLAN_GATING=off` opens everything). Business: deeper analytics, discount codes, 5 staff, 2 locations, all templates, Kwaravend rider add-on. Emirates Plus: unlimited listings, 25 staff, 10 locations, CRM, dispatch, own domain, priority support, express/same-day riders.
 - New: Kwaravend rider add-on (bought with a plan, `stores.rider_expires_at`) and requests (`/dashboard/kwaravend-rider`, admin → Kwaravend riders); support tickets (`/dashboard/support`, admin → Support, Emirates Plus = priority); custom domains (Settings → Business basics, admin → Domains, `src/middleware.ts` serves active domains). Migration `20261123100000_plan_features`.
 - Owner steps: add each custom domain in Vercel → Domains before switching it on in admin.
+
+## 1 Dec 2026 — automatic deploys
+
+- The storefront project (`naijacart`) is connected to `mukhtar0510/Naijavend`, so every push to `main` builds and promotes to production (kwaravend.ng). No manual `vercel --prod` needed; check the build in Vercel → Deployments.
+
