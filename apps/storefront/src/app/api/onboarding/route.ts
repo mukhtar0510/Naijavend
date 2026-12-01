@@ -4,11 +4,31 @@
 import { NextRequest } from 'next/server';
 import { getSellerClient } from '@/lib/auth';
 import { apiError, apiOk, internalError } from '@/lib/api';
-import { sanitizeText, isBusinessType, isValidSlug, detectStoreSignals } from '@idevtenancy/shared';
+import { sanitizeText, isBusinessType, isValidSlug, detectStoreSignals, isStoreFont, isStoreLayout } from '@idevtenancy/shared';
 import { recordFlag } from '@/lib/moderation';
 import { aiComplete } from '@idevtenancy/ai';
 import { rateLimit, clientIp } from '@/lib/ratelimit';
 import { recordEvent } from '@/lib/events';
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const HERO_STYLES = new Set(['gradient', 'image', 'solid']);
+const BUTTON_SHAPES = new Set(['pill', 'rounded', 'square']);
+
+const hexOrNone = (v: unknown): string | undefined =>
+  typeof v === 'string' && HEX.test(v) ? v.toUpperCase() : undefined;
+
+/** Optional logo: only files that landed in our own public store-media bucket. */
+function logoOrNone(v: unknown): string | undefined {
+  if (typeof v !== 'string' || v.length > 500) return undefined;
+  try {
+    const url = new URL(v.trim());
+    if (url.protocol !== 'https:') return undefined;
+    if (!url.pathname.includes('/store-media/')) return undefined;
+    return url.toString();
+  } catch {
+    return undefined;
+  }
+}
 
 export async function POST(req: NextRequest) {
   const sb = await getSellerClient();
@@ -36,6 +56,29 @@ export async function POST(req: NextRequest) {
   const isDropshipper = b.isDropshipper === true;
   const category = sanitizeText(b.category, 40);
   const description = sanitizeText(b.description, 2000);
+  // Brand from the logo (optional): the seller's step-2 theme. Every field is
+  // validated individually so a bad one never blocks the store.
+  const logoUrl = logoOrNone(b.logoUrl);
+  const themeIn = b.theme && typeof b.theme === 'object' ? (b.theme as Record<string, unknown>) : {};
+  const theme: Record<string, string> = {};
+  const accentColor = hexOrNone(themeIn.accent_color);
+  const accentSoft = hexOrNone(themeIn.accent_soft);
+  const accentText = hexOrNone(themeIn.accent_text);
+  const backgroundColor = hexOrNone(themeIn.background_color);
+  const fontHeading = typeof themeIn.font_heading === 'string' && isStoreFont(themeIn.font_heading) ? themeIn.font_heading : undefined;
+  const fontBody = typeof themeIn.font_body === 'string' && isStoreFont(themeIn.font_body) ? themeIn.font_body : undefined;
+  const layout = typeof themeIn.layout === 'string' && isStoreLayout(themeIn.layout) ? themeIn.layout : undefined;
+  const heroStyle = typeof themeIn.hero_style === 'string' && HERO_STYLES.has(themeIn.hero_style) ? themeIn.hero_style : undefined;
+  const buttonShape = typeof themeIn.button_shape === 'string' && BUTTON_SHAPES.has(themeIn.button_shape) ? themeIn.button_shape : undefined;
+  if (accentColor) theme.accent_color = accentColor;
+  if (accentSoft) theme.accent_soft = accentSoft;
+  if (accentText) theme.accent_text = accentText;
+  if (backgroundColor) theme.background_color = backgroundColor;
+  if (fontHeading) theme.font_heading = fontHeading;
+  if (fontBody) theme.font_body = fontBody;
+  if (layout) theme.layout = layout;
+  if (heroStyle) theme.hero_style = heroStyle;
+  if (buttonShape) theme.button_shape = buttonShape;
   const useAiName = b.useAiName === true;
   const useAiDescription = b.useAiDescription === true;
   const useAiCategory = b.useAiCategory === true;
@@ -100,6 +143,16 @@ export async function POST(req: NextRequest) {
         return apiError(409, 'slug_taken', 'That store link is taken — pick another.');
       }
       throw error;
+    }
+
+    // Start the store looking like the seller's brand. The theme row exists as
+    // soon as the store does, so this is an update. Branding is a bonus: a
+    // failure here must never undo a store that was created successfully.
+    if (logoUrl || Object.keys(theme).length > 0) {
+      const { error: themeError } = await sb
+        .from('store_themes')
+        .upsert({ store_id: store.id, ...(logoUrl ? { logo_url: logoUrl } : {}), ...theme });
+      if (themeError) console.warn('[onboarding] theme save failed:', themeError.message);
     }
 
     // Fake-store screen (offline): ROI promises and "official Kwaravend partner"

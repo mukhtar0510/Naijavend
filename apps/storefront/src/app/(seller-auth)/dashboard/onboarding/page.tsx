@@ -2,17 +2,52 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { STORE_CATEGORIES, categoryLabel } from '@idevtenancy/shared';
+import { STORE_CATEGORIES, STORE_TEMPLATES, categoryLabel, type AiStyleDraft } from '@idevtenancy/shared';
 import { aiComplete } from '@idevtenancy/ai';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { trackStepView, trackStepComplete, trackChip, trackPreviewShown, trackAbandon } from '@/lib/funnel';
 import { CategoryIcon } from '@/lib/categories';
-import { Calendar as IcCalendar, Check as IcCheck, Package as IcPackage, Rocket as IcRocket, ShoppingBasket as IcShoppingBasket, Sparkles as IcSparkles, Store as IcStore, Truck as IcTruck, Zap as IcZap } from 'lucide-react';
+import { scanLogo, type LogoScan } from '@/lib/logoPalette';
+import { Calendar as IcCalendar, Check as IcCheck, ImagePlus as IcImagePlus, Loader2 as IcLoader, Package as IcPackage, Rocket as IcRocket, ShoppingBasket as IcShoppingBasket, Sparkles as IcSparkles, Store as IcStore, Trash2 as IcTrash, Truck as IcTruck, Zap as IcZap } from 'lucide-react';
 
 interface AiPreview {
   name: string;
   description: string;
   category: string;
+}
+
+// The theme the store is born with, built from the seller's logo (step 2).
+// Colours come from the real pixels (lib/logoPalette); fonts, layout and button
+// shape come from the AI style generator — the same split the Look & feel
+// studio uses, so onboarding and the studio never disagree.
+interface BrandStyle {
+  accent_color: string;
+  accent_soft: string;
+  accent_text: string;
+  background_color: string;
+  font_heading: string;
+  font_body: string;
+  layout: string;
+  hero_style: string;
+  button_shape: string;
+}
+
+function hexRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Blend toward white; 0 = unchanged, 1 = white. */
+function tintHex(hex: string, amount: number): string {
+  const [r, g, b] = hexRgb(hex);
+  const mix = (c: number) => Math.round(c + (255 - c) * amount);
+  return `#${[mix(r), mix(g), mix(b)].map((c) => c.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+}
+
+/** Readable button text on a colour. */
+function textOnHex(hex: string): string {
+  const [r, g, b] = hexRgb(hex);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.62 ? '#0B0C0E' : '#FFFFFF';
 }
 
 const STEPS = [
@@ -69,6 +104,14 @@ export default function OnboardingPage() {
   const [host, setHost] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Brand from the logo. The scan (palette) lives only in memory — the draft
+  // keeps the uploaded URL and the resulting theme so a refresh loses nothing.
+  const [logo, setLogo] = useState<LogoScan | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [brand, setBrand] = useState<BrandStyle | null>(null);
+  const [brandNote, setBrandNote] = useState<string | null>(null);
+  const [brandDark, setBrandDark] = useState(false);
+  const [brandBusy, setBrandBusy] = useState(false);
 
   const step1Valid = businessDescription.trim().length >= 10;
 
@@ -86,6 +129,9 @@ export default function OnboardingPage() {
       if (typeof d.name === 'string') setName(d.name);
       if (typeof d.description === 'string') setDescription(d.description);
       if (typeof d.category === 'string') setCategory(d.category);
+      if (typeof d.logoUrl === 'string' && d.logoUrl) setLogoUrl(d.logoUrl);
+      if (d.brand && typeof d.brand === 'object') setBrand(d.brand as BrandStyle);
+      if (typeof d.brandDark === 'boolean') setBrandDark(d.brandDark);
       if (typeof d.slug === 'string' && d.slug) {
         setSlug(d.slug);
         setSlugTouched(true);
@@ -103,14 +149,14 @@ export default function OnboardingPage() {
       try {
         localStorage.setItem(
           DRAFT_KEY,
-          JSON.stringify({ businessDescription, businessType, isDropshipper, name, description, category, slug })
+          JSON.stringify({ businessDescription, businessType, isDropshipper, name, description, category, slug, logoUrl, brand, brandDark })
         );
       } catch {
         // Storage full/blocked — autosave is best-effort.
       }
     }, 400);
     return () => clearTimeout(t);
-  }, [businessDescription, businessType, isDropshipper, name, description, category, slug]);
+  }, [businessDescription, businessType, isDropshipper, name, description, category, slug, logoUrl, brand, brandDark]);
 
 
 
@@ -218,6 +264,8 @@ export default function OnboardingPage() {
           useAiName,
           useAiDescription,
           useAiCategory,
+          logoUrl,
+          theme: brand,
         }),
       });
       const body = await res.json();
@@ -229,6 +277,89 @@ export default function OnboardingPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  // ---- brand from the logo ----------------------------------------------
+  // Colours always come from the pixels the browser just read; the AI is only
+  // asked for fonts, layout and button shape. Runs in the browser with the
+  // deterministic generator (like the live draft) so onboarding needs no API
+  // call and no ai_usage_log row before the store even exists.
+  async function suggestBrand(scan: LogoScan, accent: string) {
+    setBrandDark(scan.dark);
+    const cat = useAiCategory ? aiPreview?.category ?? category : category;
+    let base: Partial<BrandStyle> = {};
+    try {
+      const result = await aiComplete({
+        feature: 'style_store',
+        input: `(${cat}) a store whose logo uses ${scan.palette.join(', ')}`,
+      });
+      const draft = result.draft as AiStyleDraft;
+      base = {
+        font_heading: draft.font_heading,
+        font_body: draft.font_body,
+        layout: draft.layout,
+        hero_style: draft.hero_style,
+        button_shape: draft.button_shape ?? 'rounded',
+      };
+      setBrandNote(draft.note);
+    } catch {
+      // Colours still work without a style suggestion — fall back to defaults.
+      setBrandNote(null);
+    }
+    setBrand({
+      accent_color: accent,
+      accent_soft: tintHex(accent, 0.42),
+      accent_text: textOnHex(accent),
+      background_color: scan.dark ? '#0B0C0E' : tintHex(accent, 0.95),
+      font_heading: base.font_heading ?? 'Sora',
+      font_body: base.font_body ?? 'Inter',
+      layout: base.layout ?? 'modern',
+      hero_style: base.hero_style ?? 'gradient',
+      button_shape: base.button_shape ?? 'rounded',
+    });
+  }
+
+  async function handleLogoFile(file: File) {
+    setError(null);
+    setBrandNote(null);
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return setError('Use a JPEG, PNG, WebP or GIF image.');
+    if (file.size > 5 * 1024 * 1024) return setError('Your logo must be 5 MB or smaller.');
+    setBrandBusy(true);
+    try {
+      const scan = await scanLogo(file);
+      setLogo(scan);
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/listings/upload-image', { method: 'POST', body: fd });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.error?.message ?? 'The logo could not be uploaded.');
+      setLogoUrl(body.url as string);
+      await suggestBrand(scan, scan.palette[0]!);
+    } catch (err) {
+      setLogo(null);
+      setError((err as Error).message);
+    } finally {
+      setBrandBusy(false);
+    }
+  }
+
+  // Picking a different swatch keeps the fonts/layout, swaps the colour trio.
+  function pickBrandAccent(accent: string) {
+    if (!logo || !brand) return;
+    setBrand({
+      ...brand,
+      accent_color: accent,
+      accent_soft: tintHex(accent, 0.42),
+      accent_text: textOnHex(accent),
+      background_color: brandDark ? '#0B0C0E' : tintHex(accent, 0.95),
+    });
+  }
+
+  function removeLogo() {
+    setLogo(null);
+    setLogoUrl(null);
+    setBrand(null);
+    setBrandNote(null);
   }
 
   // Quick-pick chips append (or remove) a short phrase in the description box.
@@ -490,6 +621,91 @@ export default function OnboardingPage() {
                 {useAiCategory && <p className="hint">AI suggests: {aiPreview.category}</p>}
               </div>
 
+              <div className="field">
+                <span className="ob-field-label">
+                  Your brand <span className="ob-quick-mut">(optional — add your logo)</span>
+                </span>
+
+                {!brand && (
+                  <label className={`ob-brand-drop${brandBusy ? ' is-busy' : ''}`}>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      disabled={brandBusy}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (file) void handleLogoFile(file);
+                      }}
+                    />
+                    <span className="ob-brand-drop-ico" aria-hidden>
+                      {brandBusy ? <IcLoader className="ico-inline ob-brand-spin" /> : <IcImagePlus className="ico-inline" />}
+                    </span>
+                    <span className="ob-brand-drop-text">
+                      <strong>{brandBusy ? 'Reading your logo…' : 'Upload your logo'}</strong>
+                      <span>PNG, JPEG, WebP or GIF, up to 5 MB. We read its colours and match your store to them.</span>
+                    </span>
+                  </label>
+                )}
+
+                {brand && (
+                  <div className="ob-brand">
+                    <div className="ob-brand-head">
+                      {(logo?.dataUrl || logoUrl) &&
+                        // eslint-disable-next-line @next/next/no-img-element -- seller upload
+                        (<img className="ob-brand-logo" src={logo?.dataUrl ?? logoUrl!} alt="Your logo" />)}
+                      <div className="ob-brand-rows">
+                        <div>
+                          <span className="ob-sum-k">Main colour</span>
+                          <span className="ob-brand-hex">{brand.accent_color}</span>
+                        </div>
+                        <div>
+                          <span className="ob-sum-k">Fonts</span>
+                          <span>{brand.font_heading} · {brand.font_body}</span>
+                        </div>
+                        <div>
+                          <span className="ob-sum-k">Layout</span>
+                          <span>{STORE_TEMPLATES.find((t) => t.id === brand.layout)?.name ?? 'Modern'}</span>
+                        </div>
+                      </div>
+                      <button type="button" className="btn btn-ghost btn-sm ob-brand-remove" onClick={removeLogo}>
+                        <IcTrash className="ico-inline" aria-hidden /> Remove
+                      </button>
+                    </div>
+
+                    {logo && logo.palette.length > 1 && (
+                      <div className="ob-brand-swizzles" role="radiogroup" aria-label="Logo colours">
+                        <p className="hint">Colours found in your logo — pick the one your buttons should use.</p>
+                        <div className="ob-brand-swatches">
+                          {logo.palette.map((hex) => (
+                            <button
+                              key={hex}
+                              type="button"
+                              role="radio"
+                              aria-checked={brand.accent_color === hex}
+                              aria-label={hex}
+                              title={hex}
+                              className={`ob-brand-swatch${brand.accent_color === hex ? ' is-on' : ''}`}
+                              style={{ background: hex }}
+                              onClick={() => pickBrandAccent(hex)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="ob-brand-sample" style={{ background: brand.background_color }}>
+                      <span style={{ background: brand.accent_color, color: brand.accent_text }}>Your buttons</span>
+                      <span style={{ background: brand.accent_soft }} aria-hidden />
+                    </div>
+                    {brandNote && <p className="hint">{brandNote} You can fine-tune it later under Look &amp; feel.</p>}
+                  </div>
+                )}
+                {!brand && !brandBusy && (
+                  <p className="hint">No logo yet? Skip this — your store starts with KwaraVend colours you can change any time.</p>
+                )}
+              </div>
+
               <div className="ob-nav">
                 <button className="btn btn-outline" onClick={() => setStep(1)} disabled={busy}>← Back</button>
                 <button className="btn btn-primary" onClick={() => setStep(3)} disabled={busy || !step2Valid}>Continue →</button>
@@ -534,6 +750,14 @@ export default function OnboardingPage() {
                     {(useAiName || useAiDescription) && ' · AI-assisted copy'}
                   </span>
                 </div>
+                {brand && (
+                  <div>
+                    <span className="ob-sum-k">Brand</span>
+                    <span className="ob-sum-v">
+                      Logo colours ({brand.accent_color}) · {brand.font_heading}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="ob-nav">

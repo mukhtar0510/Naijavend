@@ -844,6 +844,88 @@
 .ob-sum-k { font-size: 12px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); font-weight: 700; flex-shrink: 0; }
 .ob-sum-v { font-size: 14px; text-align: right; }
 
+/* Brand from the logo (step 2) — upload a logo, keep its colours */
+.ob-brand-drop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.ob-brand-drop:hover,
+.ob-brand-drop:focus-within { border-color: var(--blue); background: var(--blue-tint); }
+.ob-brand-drop.is-busy { cursor: progress; opacity: 0.85; }
+.ob-brand-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ob-brand-drop-ico {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-xs);
+  background: var(--blue-tint);
+  color: var(--blue);
+  flex-shrink: 0;
+  font-size: 19px;
+}
+.ob-brand-drop-text { display: grid; gap: 2px; font-size: 13.5px; }
+.ob-brand-drop-text strong { font-size: 14.5px; }
+.ob-brand-drop-text span { color: var(--text-muted); }
+
+.ob-brand {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  animation: ob-live-in var(--dur-slow) var(--ease);
+}
+.ob-brand-head { display: flex; align-items: flex-start; gap: 12px; }
+.ob-brand-logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: #ffffff;
+  flex-shrink: 0;
+}
+.ob-brand-rows { display: grid; gap: 5px; flex: 1; font-size: 13.5px; }
+.ob-brand-rows > div { display: flex; align-items: baseline; gap: 8px; }
+.ob-brand-hex { font-family: var(--font-mono); font-size: 12.5px; }
+.ob-brand-remove { margin-left: auto; flex-shrink: 0; }
+.ob-brand-swizzles { display: grid; gap: 6px; }
+.ob-brand-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.ob-brand-swatch {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.ob-brand-swatch:hover { transform: scale(1.06); }
+.ob-brand-swatch.is-on { box-shadow: 0 0 0 2px var(--blue); }
+.ob-brand-sample {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+.ob-brand-sample > span:first-child { padding: 7px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+.ob-brand-sample > span:last-child { display: inline-block; width: 46px; height: 20px; border-radius: 999px; }
+.ob-brand-spin { animation: ob-brand-spin 0.9s linear infinite; }
+@keyframes ob-brand-spin { to { transform: rotate(360deg); } }
+
 @media (max-width: 880px) {
   .ob-shell { grid-template-columns: 1fr; }
   .ob-aside { display: none; }
