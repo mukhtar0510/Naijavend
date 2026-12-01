@@ -896,7 +896,7 @@
   flex-shrink: 0;
 }
 .ob-brand-rows { display: grid; gap: 5px; flex: 1; font-size: 13.5px; }
-.ob-brand-rows > div { display: flex; align-items: baseline; gap: 8px; }
+.ob-brand-rows > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .ob-brand-hex { font-family: var(--font-mono); font-size: 12.5px; }
 .ob-brand-remove { margin-left: auto; flex-shrink: 0; }
 .ob-brand-swizzles { display: grid; gap: 6px; }
@@ -925,6 +925,11 @@
 .ob-brand-sample > span:last-child { display: inline-block; width: 46px; height: 20px; border-radius: 999px; }
 .ob-brand-spin { animation: ob-brand-spin 0.9s linear infinite; }
 @keyframes ob-brand-spin { to { transform: rotate(360deg); } }
+@media (max-width: 480px) {
+  .ob-brand-head { flex-wrap: wrap; }
+  .ob-brand-remove { margin-left: 0; }
+  .ob-brand-logo { width: 48px; height: 48px; }
+}
 
 @media (max-width: 880px) {
   .ob-shell { grid-template-columns: 1fr; }

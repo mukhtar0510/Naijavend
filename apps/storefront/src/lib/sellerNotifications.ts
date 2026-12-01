@@ -8,6 +8,7 @@
 // order or a slot, so failures are logged and swallowed.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { supabaseServiceOptional } from '@/lib/supabase';
 
 export type SellerAlertKind = 'order_update' | 'booking_update';
 
@@ -29,7 +30,14 @@ function clip(value: string, max: number): string {
 
 export async function notifySeller(sb: SupabaseClient, alert: SellerAlertInput): Promise<void> {
   try {
-    const { data: store, error: storeErr } = await sb
+    // public.alerts grants select/update/delete to authenticated and defines no
+    // INSERT policy — inserts are service-role (or SECURITY DEFINER) only. A
+    // buyer's own client therefore cannot write the seller's row; the previous
+    // version passed that client in and every notification was refused with
+    // "permission denied" and swallowed. Fall back to the caller's client only
+    // when the service key is absent, so local dev still logs, not crashes.
+    const db = supabaseServiceOptional() ?? sb;
+    const { data: store, error: storeErr } = await db
       .from('stores')
       .select('owner_id')
       .eq('id', alert.storeId)
@@ -40,7 +48,7 @@ export async function notifySeller(sb: SupabaseClient, alert: SellerAlertInput):
     if (!ownerId) return;
     if (alert.buyerUserId && alert.buyerUserId === ownerId) return;
 
-    const { error } = await sb.from('alerts').insert({
+    const { error } = await db.from('alerts').insert({
       customer_id: ownerId,
       kind: alert.kind,
       title: clip(alert.title, 140),

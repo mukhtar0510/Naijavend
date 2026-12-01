@@ -674,16 +674,18 @@ export default function OnboardingPage() {
                     </div>
 
                     {logo && logo.palette.length > 1 && (
-                      <div className="ob-brand-swizzles" role="radiogroup" aria-label="Logo colours">
+                      <div className="ob-brand-swizzles">
                         <p className="hint">Colours found in your logo — pick the one your buttons should use.</p>
-                        <div className="ob-brand-swatches">
+                        <div className="ob-brand-swatches" role="group" aria-label="Logo colours">
                           {logo.palette.map((hex) => (
+                            // Toggle buttons rather than a radio group: a radio group
+                            // promises arrow-key selection we don't implement, and Tab
+                            // order over six swatches is the more forgiving control.
                             <button
                               key={hex}
                               type="button"
-                              role="radio"
-                              aria-checked={brand.accent_color === hex}
-                              aria-label={hex}
+                              aria-pressed={brand.accent_color === hex}
+                              aria-label={`Use ${hex}`}
                               title={hex}
                               className={`ob-brand-swatch${brand.accent_color === hex ? ' is-on' : ''}`}
                               style={{ background: hex }}
