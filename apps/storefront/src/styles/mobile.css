@@ -291,6 +291,7 @@
     cursor: pointer;
   }
   .dash-mobile-link.is-active { background: var(--blue-tint); color: var(--blue); }
+  .dash-mobile-link .dash-nav-badge { margin-left: 8px; vertical-align: middle; }
   .dash-mobile-foot {
     display: flex;
     flex-direction: column;

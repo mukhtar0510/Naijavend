@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { purgeSupabaseBrowserState } from '@/lib/oauth-cleanup';
+import { UnreadBadge } from './notifications/UnreadBadge';
 
 /**
  * Mobile dashboard chrome: a compact sticky top bar (brand, hamburger) plus a
@@ -84,6 +85,7 @@ export function DashMobileNav({
                 tabIndex={open ? 0 : -1}
               >
                 {item.label}
+                {item.href === '/dashboard/notifications' && <UnreadBadge />}
               </Link>
             );
           })}

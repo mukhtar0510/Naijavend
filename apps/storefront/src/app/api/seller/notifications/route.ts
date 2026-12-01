@@ -7,6 +7,27 @@ import { getSellerClient, getOwnStore } from '@/lib/auth';
 import { apiError, apiOk, internalError } from '@/lib/api';
 import { rateLimit, clientIp } from '@/lib/ratelimit';
 
+/** GET — unread count for the nav badge. */
+export async function GET() {
+  const sb = await getSellerClient();
+  if (!sb) return apiError(401, 'unauthenticated', 'Sign in to your seller dashboard first.');
+
+  try {
+    const store = await getOwnStore<{ id: string }>(sb, 'id');
+    if (!store) return apiOk({ unread: 0 });
+
+    const { count, error } = await sb
+      .from('alerts')
+      .select('id', { count: 'exact', head: true })
+      .is('read_at', null)
+      .eq('store_id', store.id);
+    if (error) throw error;
+    return apiOk({ unread: count ?? 0 });
+  } catch (err) {
+    return internalError('seller-notifications/count', err);
+  }
+}
+
 /** POST { ids?: string[], all?: true } — mark this store's notifications read. */
 export async function POST(req: NextRequest) {
   const rl = rateLimit(`seller-notifications:${clientIp(req)}`, 60, 60_000);

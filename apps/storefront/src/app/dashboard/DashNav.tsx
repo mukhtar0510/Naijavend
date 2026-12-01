@@ -15,6 +15,7 @@ import {
   IconHome, IconBell, IconTerminal, IconTag, IconBox, IconCart, IconCalendar,
   IconUsers, IconChat, IconChart, IconStar, IconGear, IconSpark,
 } from '@/components/NavIcons';
+import { UnreadBadge } from './notifications/UnreadBadge';
 
 const ICONS: Record<string, ComponentType<{ size?: number }>> = {
   '/dashboard': IconHome,
@@ -57,6 +58,7 @@ export function DashNav({ items }: { items: { href: string; label: string }[] })
           >
             {Icon && <Icon />}
             <span>{item.label}</span>
+            {item.href === '/dashboard/notifications' && <UnreadBadge />}
           </Link>
         );
       })}

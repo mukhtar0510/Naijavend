@@ -35,6 +35,8 @@ export function NotificationsList({ initial }: { initial: SellerNotificationItem
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(ids === 'all' ? { all: true } : { ids }),
       });
+      // Tell the nav badge in the layout to re-read its unread count.
+      window.dispatchEvent(new Event('seller-notifications-changed'));
     } catch {
       // Best effort — the badge refreshes on the next load anyway.
     }
