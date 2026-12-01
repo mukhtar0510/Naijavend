@@ -10,6 +10,7 @@ import { BackToMarket } from '@/components/BackToMarket';
 
 const NAV = [
   { href: '/dashboard', label: 'Overview' },
+  { href: '/dashboard/notifications', label: 'Notifications' },
   { href: '/dashboard/pos', label: 'POS' },
   { href: '/dashboard/listings', label: 'Listings' },
   { href: '/dashboard/design', label: 'Look & feel' },

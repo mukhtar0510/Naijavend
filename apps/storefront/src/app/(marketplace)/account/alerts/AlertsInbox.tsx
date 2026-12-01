@@ -41,9 +41,14 @@ export function AlertsInbox({ initial }: { initial: AlertItem[] }) {
   }
 
   async function markAll() {
+    // Send the visible unread ids rather than {"all"}: the alerts table also
+    // holds this user's own-store seller notifications, which the page filters
+    // out and must not clear from the seller dashboard.
+    const ids = items.filter((i) => !i.read).map((i) => i.id);
+    if (ids.length === 0) return;
     setBusy(true);
     setItems((prev) => prev.map((i) => ({ ...i, read: true })));
-    await markRead('all');
+    await markRead(ids);
     setBusy(false);
   }
 

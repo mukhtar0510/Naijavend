@@ -7,6 +7,7 @@ import { apiError, apiOk, internalError } from '@/lib/api';
 import { rateLimit, clientIp } from '@/lib/ratelimit';
 import { sanitizeText, isValidPhone, normaliseNgPhone } from '@idevtenancy/shared';
 import { recordEvent } from '@/lib/events';
+import { notifySeller } from '@/lib/sellerNotifications';
 
 const SLOT_MS = 60 * 60 * 1000; // 1-hour slots at MVP
 
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
 
     const { data: listing, error: listingErr } = await sb
       .from('listings')
-      .select('id, is_bookable, store_id, stores!inner(slug, is_example)')
+      .select('id, title, is_bookable, store_id, stores!inner(slug, is_example)')
       .eq('id', listingId)
       .maybeSingle();
     if (listingErr) throw listingErr;
@@ -102,7 +103,29 @@ export async function POST(req: NextRequest) {
       throw insertErr;
     }
 
-    await recordEvent('booking_created', (listing as { store_id?: string } | null)?.store_id ?? null);
+    const storeId = (listing as { store_id?: string } | null)?.store_id ?? null;
+    await recordEvent('booking_created', storeId);
+
+    // Put the request in the seller's dashboard inbox. Best-effort: the slot is
+    // already booked, so a failed alert must not turn this into an error.
+    if (storeId) {
+      const slotLabel = slotStart.toLocaleString('en-NG', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Africa/Lagos',
+      });
+      await notifySeller(sb, {
+        storeId,
+        kind: 'booking_update',
+        title: `New booking — ${(listing as { title?: string }).title ?? 'your service'}`,
+        body: `${customerName} · ${slotLabel}`,
+        href: '/dashboard/bookings',
+        buyerUserId: customer?.id ?? null,
+      });
+    }
     return apiOk({ booked: true }, 201);
   } catch (err) {
     return internalError('create-booking', err);

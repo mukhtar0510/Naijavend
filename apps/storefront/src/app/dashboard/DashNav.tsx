@@ -12,12 +12,13 @@ const IconPalette = ({ size = 17 }: { size?: number }) => <Palette size={size} a
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  IconHome, IconTerminal, IconTag, IconBox, IconCart, IconCalendar,
+  IconHome, IconBell, IconTerminal, IconTag, IconBox, IconCart, IconCalendar,
   IconUsers, IconChat, IconChart, IconStar, IconGear, IconSpark,
 } from '@/components/NavIcons';
 
 const ICONS: Record<string, ComponentType<{ size?: number }>> = {
   '/dashboard': IconHome,
+  '/dashboard/notifications': IconBell,
   '/dashboard/pos': IconTerminal,
   '/dashboard/listings': IconTag,
   '/dashboard/design': IconPalette,

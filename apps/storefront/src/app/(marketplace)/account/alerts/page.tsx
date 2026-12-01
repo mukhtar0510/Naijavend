@@ -14,6 +14,7 @@ interface AlertRow {
   title: string;
   body: string;
   href: string;
+  store_id: string | null;
   read_at: string | null;
   created_at: string;
 }
@@ -51,18 +52,24 @@ export default async function AlertsPage() {
     return <div className="alert alert-error">Your session expired. Refresh the page to sign in again.</div>;
   }
 
-  const { data, error } = await sb
-    .from('alerts')
-    .select('id, kind, title, body, href, read_at, created_at')
-    .order('created_at', { ascending: false })
-    .limit(50);
+  const [{ data, error }, { data: ownedStores }] = await Promise.all([
+    sb
+      .from('alerts')
+      .select('id, kind, title, body, href, store_id, read_at, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50),
+    // A seller's own-store notifications live in the same table (addressed to
+    // stores.owner_id) but belong in the dashboard inbox, not here.
+    sb.from('stores').select('id').eq('owner_id', customer.id),
+  ]);
 
   if (error) {
     console.error('[alerts] load failed:', error);
     return <div className="alert alert-error">Could not load your alerts. Try again shortly.</div>;
   }
 
-  const rows = (data ?? []) as AlertRow[];
+  const ownedStoreIds = new Set(((ownedStores ?? []) as { id: string }[]).map((s) => s.id));
+  const rows = ((data ?? []) as AlertRow[]).filter((r) => !r.store_id || !ownedStoreIds.has(r.store_id));
   const unread = rows.filter((r) => !r.read_at).length;
 
   const initial = rows.map((r) => ({
