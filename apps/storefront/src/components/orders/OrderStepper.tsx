@@ -57,7 +57,7 @@ export function OrderStepper({
   const pickup = deliveryMethod === 'pickup';
 
   const order: Step[] = [
-    { label: 'Order placed', hint: 'The seller has your order', icon: ShoppingBag, state: 'done' },
+    { label: 'Order placed', hint: 'Saved for the seller in their dashboard', icon: ShoppingBag, state: 'done' },
     {
       label: 'Payment confirmed',
       hint: 'By the seller, when the money lands',

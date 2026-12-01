@@ -193,7 +193,11 @@ export default async function ListingDetailPage({ params }: { params: { slug: st
               )}
 
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
-                {!isService && soldOut ? (
+                {store.is_example ? (
+                  <button className="btn btn-outline btn-lg" disabled style={{ opacity: 0.7, cursor: 'not-allowed' }}>
+                    Example store — sample data only
+                  </button>
+                ) : !isService && soldOut ? (
                   <button className="btn btn-primary btn-lg" disabled style={{ opacity: 0.55, cursor: 'not-allowed' }}>
                     Sold out
                   </button>

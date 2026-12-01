@@ -43,9 +43,12 @@ export async function GET(req: NextRequest) {
     const hasPayToken = Boolean(pt) && verifyPayToken(order.id, pt);
     const customer = hasPayToken || !order.customer_id ? null : await getCustomerUser();
     const isBuyer = hasPayToken || Boolean(customer && customer.id === order.customer_id);
+    // Paid once, paid forever: a seller marking the order fulfilled (or the
+    // legacy combined status) must not hide the downloads or bank details.
+    const settled = order.status === 'paid' || order.status === 'fulfilled' || order.payment_status === 'paid';
 
     let digitalDownloads: Array<{ title: string; fileName: string; downloadUrl: string }> = [];
-    if (order.status === 'paid' && isBuyer) {
+    if (settled && isBuyer) {
       const { data: deliveries, error: ddErr } = await sb
         .from('digital_deliveries')
         .select('download_token, token_used_at, listings(title, type, digital_file_name)')
@@ -69,10 +72,11 @@ export async function GET(req: NextRequest) {
     // Tracking link for delivered orders (T09). Best-effort before the migration.
     const { data: delivery } = await sb.from('deliveries').select('tracking_token, status').eq('order_id', order.id).maybeSingle();
 
-    // Where to transfer: only for bank-transfer orders, and only to the holder
-    // of this order's private pay link (?pt=), never to anyone with the id.
+    // Where to transfer: only for bank-transfer orders, and only to the order's
+    // buyer (a signed-in customer or the holder of the private pay link), never
+    // to anyone who merely has the order id.
     let bank: { bankName: string; accountName: string; accountNumber: string } | null = null;
-    if (order.payment_method === 'bank_transfer' && hasPayToken) {
+    if (order.payment_method === 'bank_transfer' && isBuyer) {
       const { data: acct } = await sb
         .from('store_bank_accounts')
         .select('bank_name, account_name, account_number')

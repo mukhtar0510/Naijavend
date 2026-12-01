@@ -387,7 +387,13 @@ export default async function StorePage({ params }: { params: { slug: string } }
                   </p>
                 )}
                 <div style={{ display: 'flex', gap: 8, marginTop: 'auto', flexWrap: 'wrap' }}>
-                  {listing.type === 'product' ? (
+                  {store.is_example ? (
+                    // The database refuses orders on example stores, so do not
+                    // invite buyers into a checkout that can never succeed.
+                    <Link className="btn btn-outline btn-sm" href={`/s/${store.slug}/listing/${listing.id}`}>
+                      View example item
+                    </Link>
+                  ) : listing.type === 'product' ? (
                     <>
                       <Link className="btn btn-primary btn-sm" href={`/s/${store.slug}/order/${listing.id}`}>
                         Order
@@ -465,8 +471,9 @@ export default async function StorePage({ params }: { params: { slug: string } }
         <ReportButton storeId={store.id} storeName={store.name} />
       </div>
       </div>
-      {/* One cart per store; guests check out without an account. */}
-      <StoreCart slug={store.slug} storeName={store.name} />
+      {/* One cart per store; guests check out without an account. Example
+          stores never take orders, so they get no cart. */}
+      {!store.is_example && <StoreCart slug={store.slug} storeName={store.name} />}
     </main>
   );
 }

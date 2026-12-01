@@ -37,6 +37,7 @@ const STORE_INDEX_LIMIT = 120;
 
 interface OrderRow {
   id: string;
+  order_code?: string | null;
   total_kobo: number | null;
   status: string;
   created_at: string;
@@ -510,7 +511,7 @@ function OrdersList({ orders, loadError }: { orders: OrderRow[]; loadError: bool
 
                 <div className="nv-acc-order-side">
                   <strong className="nv-acc-order-total">{formatNaira(o.total_kobo as number)}</strong>
-                  {store && <OrderShare storeName={store.name} storeSlug={store.slug} orderId={String(o.id)} total={formatNaira(o.total_kobo as number)} status={String(o.status)} />}
+                  {store && <OrderShare storeName={store.name} storeSlug={store.slug} orderId={String(o.id)} orderCode={o.order_code ? String(o.order_code) : null} total={formatNaira(o.total_kobo as number)} status={String(o.status)} />}
                   <OrderDispute orderId={String(o.id)} orderStatus={String(o.status)} />
                 </div>
               </div>

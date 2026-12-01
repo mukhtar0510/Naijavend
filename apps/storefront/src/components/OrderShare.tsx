@@ -9,12 +9,15 @@ export function OrderShare({
   storeName,
   storeSlug,
   orderId,
+  orderCode,
   total,
   status,
 }: {
   storeName: string;
   storeSlug: string;
   orderId: string;
+  /** The seller-facing KV- code; falls back to the derived ref for old rows. */
+  orderCode?: string | null;
   total: string;
   status: string;
 }) {
@@ -22,7 +25,7 @@ export function OrderShare({
     const site = window.location.origin;
     const text = [
       `My ${storeName} order on ${BRAND.name}`,
-      `Order: ${orderRef(orderId)}`,
+      `Order: ${orderCode || orderRef(orderId)}`,
       `Status: ${status}`,
       `Total: ${total}`,
       `Store: ${site}/s/${storeSlug}`,

@@ -75,10 +75,15 @@ export async function POST(req: NextRequest) {
     const { data: publicUrl } = sb.storage.from('store-media').getPublicUrl(path);
     const url = publicUrl.publicUrl;
 
-    const { error: updateErr } = await sb
+    // Guarded write: if the seller confirms payment between our read and this
+    // update, the row no longer matches `unpaid`/`awaiting_confirmation` and we
+    // must not downgrade a paid order back to "awaiting confirmation".
+    const { data: updated, error: updateErr } = await sb
       .from('orders')
       .update({ payment_proof_url: url, payment_status: 'awaiting_confirmation' })
-      .eq('id', orderId);
+      .eq('id', orderId)
+      .in('payment_status', ['unpaid', 'awaiting_confirmation'])
+      .select('id');
 
     if (updateErr) {
       // Column missing = migration not applied. Remove the orphan upload so the
@@ -92,6 +97,13 @@ export async function POST(req: NextRequest) {
           ? 'Receipt upload is not enabled on this database yet. Send it to the seller on WhatsApp instead.'
           : 'Could not attach that receipt.'
       );
+    }
+
+    if (!updated || updated.length === 0) {
+      // The order was settled while the file was uploading: keep the state, drop
+      // the now-unreferenced file.
+      await sb.storage.from('store-media').remove([path]).catch(() => undefined);
+      return apiError(409, 'already_settled', 'This order is already settled. No receipt is needed.');
     }
 
     return apiOk({ url });

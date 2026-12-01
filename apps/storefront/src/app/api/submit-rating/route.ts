@@ -45,14 +45,21 @@ export async function POST(req: NextRequest) {
     if (reference) {
       const { data: order, error: orderErr } = await sb
         .from('orders')
-        .select('id, customer_phone, store_id')
+        .select('id, customer_phone, store_id, status, payment_status')
         .eq('payment_reference', reference)
         .maybeSingle();
       if (orderErr) throw orderErr;
       if (!order || order.store_id !== store.id) {
         return apiError(422, 'invalid_reference', 'That order reference doesn\'t match this store.');
       }
-      if (order.customer_phone.replace(/[^0-9]/g, '') !== customerPhone.replace(/[^0-9]/g, '')) {
+      // A reference is not proof of purchase on its own: the order must have
+      // been paid (or fulfilled) before it unlocks a verified review.
+      if (!['paid', 'fulfilled'].includes(order.status) && order.payment_status !== 'paid') {
+        return apiError(422, 'order_not_paid', 'That order has not been paid yet, so it cannot be reviewed.');
+      }
+      const refDigits = String(order.customer_phone).replace(/[^0-9]/g, '').replace(/^0/, '234');
+      const typedDigits = customerPhone.replace(/[^0-9]/g, '').replace(/^0/, '234');
+      if (refDigits !== typedDigits) {
         return apiError(422, 'phone_mismatch', 'That order was placed with a different phone number.');
       }
       orderId = order.id;

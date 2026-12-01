@@ -144,7 +144,9 @@ export default async function OrdersPage() {
                   <DeliveryInfo o={o as Order & DeliveryFields} />
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  {pay !== 'paid' && pay !== 'refunded' && <ConfirmPayment orderId={o.id} />}
+                  {pay !== 'paid' && pay !== 'refunded' && !['cancelled', 'refunded', 'failed'].includes(o.status) && (
+                    <ConfirmPayment orderId={o.id} />
+                  )}
                   <OrderActions orderId={o.id} status={o.status} />
                 </div>
               </div>

@@ -26,17 +26,21 @@ export async function GET(req: NextRequest, { params }: { params: { token: strin
 
   const sb = supabaseService();
   try {
-    // Atomically claim the token: only the FIRST caller gets used_at is null.
-    const claimed = await sb
+    // Look up the delivery WITHOUT consuming it first: if the file is missing or
+    // storage signing fails, the buyer's one-time link must still work later.
+    const { data: delivery, error: deliveryErr } = await sb
       .from('digital_deliveries')
-      .update({ token_used_at: new Date().toISOString() })
+      .select('id, listing_id, token_used_at')
       .eq('download_token', token)
-      .is('token_used_at', null)
-      .select('id, listing_id, store_id, buyer_email')
       .maybeSingle();
-
-    const row = (claimed as { data: { id: string; listing_id: string; store_id: string; buyer_email: string } | null; error: unknown }).data;
-    if (!row) {
+    if (deliveryErr) throw deliveryErr;
+    if (!delivery) {
+      return new Response(JSON.stringify({ error: { code: 'bad_token', message: 'This download link is not valid.' } }), {
+        status: 404,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (delivery.token_used_at) {
       return new Response(JSON.stringify({ error: { code: 'token_used', message: 'This download link was already used. Reply to the order message and the seller will re-issue it.' } }), {
         status: 410,
         headers: { 'content-type': 'application/json' },
@@ -47,11 +51,28 @@ export async function GET(req: NextRequest, { params }: { params: { token: strin
     const { data: listing, error: listErr } = await sb
       .from('listings')
       .select('digital_file_path, digital_file_name')
-      .eq('id', row.listing_id)
+      .eq('id', delivery.listing_id)
       .maybeSingle();
     if (listErr || !listing?.digital_file_path) {
       return new Response(JSON.stringify({ error: { code: 'missing_file', message: 'The file for this order is missing. Contact the seller.' } }), {
         status: 404,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+
+    // Atomically claim the token: only the FIRST caller with used_at null wins.
+    // A concurrent second request gets no row and is treated as a replay.
+    const { data: claimed, error: claimErr } = await sb
+      .from('digital_deliveries')
+      .update({ token_used_at: new Date().toISOString() })
+      .eq('download_token', token)
+      .is('token_used_at', null)
+      .select('id')
+      .maybeSingle();
+    if (claimErr) throw claimErr;
+    if (!claimed) {
+      return new Response(JSON.stringify({ error: { code: 'token_used', message: 'This download link was already used. Reply to the order message and the seller will re-issue it.' } }), {
+        status: 410,
         headers: { 'content-type': 'application/json' },
       });
     }
