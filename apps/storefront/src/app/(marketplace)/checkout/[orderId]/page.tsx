@@ -28,6 +28,7 @@ interface CheckoutData {
   paymentProofUrl?: string | null;
   items: Array<{ title: string; quantity: number; unitPriceKobo: number }>;
   digitalDownloads?: Array<{ title: string; fileName: string; downloadUrl: string }>;
+  courseAccess?: Array<{ title: string; accessUrl: string }>;
 }
 
 function naira(kobo: number) {
@@ -141,6 +142,24 @@ export default function CheckoutPage({
               <a key={d.downloadUrl} href={d.downloadUrl} className="btn btn-primary" download>
                 <Download size={16} aria-hidden /> Download {d.fileName}
               </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {paid && data.courseAccess && data.courseAccess.length > 0 && (
+        <section className="order-card">
+          <h2>
+            <Zap className="ico-inline" aria-hidden /> Your course is open
+          </h2>
+          <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>
+            The link never expires — come back to it on any device to continue where you stopped.
+          </p>
+          <div className="order-actions">
+            {data.courseAccess.map((c) => (
+              <Link key={c.accessUrl} href={c.accessUrl} className="btn btn-primary">
+                Start {c.title}
+              </Link>
             ))}
           </div>
         </section>

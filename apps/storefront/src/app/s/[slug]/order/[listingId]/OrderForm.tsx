@@ -21,14 +21,16 @@ export interface OrderListing {
   id: string;
   title: string;
   priceKobo: number;
-  type: 'product' | 'digital';
+  type: 'product' | 'digital' | 'course';
   fileName: string | null;
 }
 
 export function OrderForm({ slug, listing }: { slug: string; listing: OrderListing }) {
   const listingId = listing.id;
-  // A download has nothing to deliver and is paid by transfer before the link is sent.
-  const digital = listing.type === 'digital';
+  // A download or a course has nothing to deliver and is paid by transfer
+  // before the file / the lessons are unlocked.
+  const digital = listing.type === 'digital' || listing.type === 'course';
+  const isCourse = listing.type === 'course';
   const [quantity, setQuantity] = useState(1);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -162,7 +164,9 @@ export function OrderForm({ slug, listing }: { slug: string; listing: OrderListi
           <p className="mono" style={{ fontSize: 18, color: 'var(--blue)' }}>{orderCode ?? orderId}</p>
           <p className="muted">
             {digital
-              ? 'Transfer to the seller using the details on the next page. When they confirm the payment, your download link appears there.'
+              ? isCourse
+                ? 'Transfer to the seller using the details on the next page. When they confirm the payment, your course opens there and stays available.'
+                : 'Transfer to the seller using the details on the next page. When they confirm the payment, your download link appears there.'
               : 'Your order is saved. Pay the seller directly; Kwaravend does not take card payments.'}
           </p>
           <Link
@@ -178,7 +182,7 @@ export function OrderForm({ slug, listing }: { slug: string; listing: OrderListi
 
   return (
     <main className="container-narrow" style={{ padding: '48px 20px' }}>
-      <h1>{digital ? 'Buy this download' : 'Place your order'}</h1>
+      <h1>{isCourse ? 'Enrol in this course' : digital ? 'Buy this download' : 'Place your order'}</h1>
       <div className="card" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline', marginBottom: 14 }}>
         <div>
           <strong>{listing.title}</strong>

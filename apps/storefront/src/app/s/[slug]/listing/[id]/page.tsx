@@ -40,7 +40,35 @@ async function getListing(slug: string, listingId: string) {
     .eq('store_id', (store as Store).id)
     .maybeSingle();
   if (!listing) return null;
-  return { store: store as Store & { store_rating_stats: StoreRatingStats[] | StoreRatingStats | null; store_themes: StoreTheme[] | StoreTheme | null }, listing: listing as Listing };
+
+  // Course table of contents (titles only). Best-effort: before the courses
+  // migration the view does not exist, and the page must still render.
+  let curriculum: CurriculumRow[] = [];
+  if ((listing as Listing).type === 'course') {
+    const { data } = await sb
+      .from('course_curriculum')
+      .select('section_id, section_title, section_position, lesson_id, lesson_title, kind, duration_minutes, lesson_position, is_preview')
+      .eq('listing_id', listingId);
+    curriculum = (data ?? []) as CurriculumRow[];
+  }
+
+  return {
+    store: store as Store & { store_rating_stats: StoreRatingStats[] | StoreRatingStats | null; store_themes: StoreTheme[] | StoreTheme | null },
+    listing: listing as Listing,
+    curriculum,
+  };
+}
+
+interface CurriculumRow {
+  section_id: string;
+  section_title: string;
+  section_position: number;
+  lesson_id: string | null;
+  lesson_title: string | null;
+  kind: string | null;
+  duration_minutes: number | null;
+  lesson_position: number | null;
+  is_preview: boolean | null;
 }
 
 export async function generateMetadata({ params }: { params: { slug: string; id: string } }): Promise<Metadata> {
@@ -93,7 +121,7 @@ function ProductJsonLd({ listing, store }: { listing: Listing; store: Store }) {
 export default async function ListingDetailPage({ params }: { params: { slug: string; id: string } }) {
   const data = await getListing(params.slug, params.id);
   if (!data) notFound();
-  const { store, listing } = data;
+  const { store, listing, curriculum } = data;
 
   const stats = one(store.store_rating_stats);
   const theme = one(store.store_themes);
@@ -122,6 +150,18 @@ export default async function ListingDetailPage({ params }: { params: { slug: st
 
   const isService = listing.type === 'service';
   const isDigital = listing.type === 'digital';
+  const isCourse = listing.type === 'course';
+  // Table of contents, grouped by section in the order the view returned.
+  const courseSections = curriculum.reduce<Array<{ id: string; title: string; lessons: CurriculumRow[] }>>((acc, row) => {
+    let section = acc.find((s) => s.id === row.section_id);
+    if (!section) {
+      section = { id: row.section_id, title: row.section_title, lessons: [] };
+      acc.push(section);
+    }
+    if (row.lesson_id) section.lessons.push(row);
+    return acc;
+  }, []).map((s) => ({ ...s, lessons: [...s.lessons].sort((a, b) => (a.lesson_position ?? 0) - (b.lesson_position ?? 0)) }));
+  const courseLessonCount = courseSections.reduce((n, s) => n + s.lessons.length, 0);
   // Own hashtags, or automatic ones from the title and category.
   const hashtags = listingHashtags((listing as unknown as { tags?: unknown }).tags, listing.title, (listing as unknown as { category?: string | null }).category ?? store.category);
   const orderHref = `/s/${store.slug}/${isService ? 'book' : 'order'}/${listing.id}`;
@@ -154,7 +194,9 @@ export default async function ListingDetailPage({ params }: { params: { slug: st
           <nav aria-label="Breadcrumb" className="muted" style={{ fontSize: 13.5, marginBottom: 14 }}>
             <Link href={`/s/${store.slug}`}>← Back to {store.name}</Link>
           </nav>
-          <span className="badge badge-blue">{isDigital ? 'Digital download' : isService ? 'Service' : 'Product'}</span>
+          <span className="badge badge-blue">
+            {isCourse ? 'Online course' : isDigital ? 'Digital download' : isService ? 'Service' : 'Product'}
+          </span>
         </div>
       </div>
 
@@ -193,6 +235,11 @@ export default async function ListingDetailPage({ params }: { params: { slug: st
               )}
 
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
+                {isCourse && !soldOut && (
+                  <span className="badge" style={{ alignSelf: 'center' }}>
+                    {courseLessonCount} lesson{courseLessonCount === 1 ? '' : 's'} · lifetime access
+                  </span>
+                )}
                 {store.is_example ? (
                   <button className="btn btn-outline btn-lg" disabled style={{ opacity: 0.7, cursor: 'not-allowed' }}>
                     Example store — sample data only
@@ -203,7 +250,7 @@ export default async function ListingDetailPage({ params }: { params: { slug: st
                   </button>
                 ) : (
                   <Link className="btn btn-primary btn-lg" href={orderHref}>
-                    {isDigital ? 'Buy & get download' : isService ? 'Book appointment' : 'Order now'}
+                    {isCourse ? 'Enrol in this course' : isDigital ? 'Buy & get download' : isService ? 'Book appointment' : 'Order now'}
                   </Link>
                 )}
                 {isValidPhone(waNumber ?? '') && (
@@ -239,9 +286,56 @@ export default async function ListingDetailPage({ params }: { params: { slug: st
               </div>
             </div>
 
+            {/* Course table of contents — titles only, content unlocks after payment */}
+            {isCourse && (
+              <div className="card">
+                <h2 style={{ fontSize: 18 }}>Course curriculum</h2>
+                {courseSections.length === 0 ? (
+                  <p className="muted" style={{ margin: 0 }}>
+                    The seller is still adding lessons. Message them for the outline.
+                  </p>
+                ) : (
+                  <div style={{ display: 'grid', gap: 14 }}>
+                    {courseSections.map((section, sIdx) => (
+                      <div key={section.id}>
+                        <p style={{ margin: '0 0 6px', fontWeight: 700 }}>
+                          {sIdx + 1}. {section.title}
+                        </p>
+                        <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 }}>
+                          {section.lessons.length === 0 ? (
+                            <li className="muted" style={{ fontSize: 14 }}>No lessons yet.</li>
+                          ) : (
+                            section.lessons.map((lesson) => (
+                              <li
+                                key={lesson.lesson_id}
+                                style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap', fontSize: 14.5 }}
+                              >
+                                <span aria-hidden style={{ color: 'var(--muted)' }}>•</span>
+                                <span style={{ flex: '1 1 180px' }}>{lesson.lesson_title}</span>
+                                {lesson.duration_minutes ? (
+                                  <span className="muted" style={{ fontSize: 13 }}>{lesson.duration_minutes} min</span>
+                                ) : null}
+                                {lesson.is_preview ? (
+                                  <span className="badge badge-blue" style={{ fontSize: 11.5 }}>Free preview</span>
+                                ) : (
+                                  <span className="muted" style={{ fontSize: 12.5 }}>After purchase</span>
+                                )}
+                              </li>
+                            ))
+                          )}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* About this item */}
             <div className="card">
-              <h2 style={{ fontSize: 18 }}>{isService ? 'About this service' : 'About this item'}</h2>
+              <h2 style={{ fontSize: 18 }}>
+                {isCourse ? 'About this course' : isService ? 'About this service' : 'About this item'}
+              </h2>
               {listing.description ? (
                 <ul style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>
                   {listing.description
@@ -258,7 +352,9 @@ export default async function ListingDetailPage({ params }: { params: { slug: st
                 </p>
               )}
               <p className="hint" style={{ marginTop: 12, marginBottom: 0 }}>
-                {isDigital
+                {isCourse
+                  ? 'Instant access: pay here, and your lessons unlock as soon as the seller confirms payment. Your course link never expires, and you can pick up from the last lesson on any device.'
+                  : isDigital
                   ? `Instant delivery: pay here, and a one-time download link is issued the moment your order is confirmed. Your file${listing.digital_file_name ? ` (${listing.digital_file_name.replace(/</g, '&lt;')})` : ''} arrives immediately — no shipping, no waiting.`
                   : isService
                   ? 'How booking works: pick a time → the seller confirms → any deposit is arranged before your appointment.'

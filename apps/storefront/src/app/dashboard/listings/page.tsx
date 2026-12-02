@@ -72,6 +72,13 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
                 listing={l}
                 storeId={(store as Store).id}
                 previewUrl={`/s/${(store as Store).slug}/listing/${l.id}`}
+                extraAction={
+                  l.type === 'course' ? (
+                    <Link className="btn btn-outline btn-sm" href={`/dashboard/listings/${l.id}/curriculum`}>
+                      Curriculum
+                    </Link>
+                  ) : undefined
+                }
                 removeAction={
                   <form action="/api/listings/delete" method="post">
                     <input type="hidden" name="listingId" value={l.id} />

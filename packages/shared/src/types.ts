@@ -1,7 +1,7 @@
 // Kwaravend shared domain types — used by storefront, seller app, and server routes.
 
 export type BusinessType = 'product' | 'service' | 'hybrid';
-export type ListingType = 'product' | 'service' | 'digital';
+export type ListingType = 'product' | 'service' | 'digital' | 'course';
 export type OrderStatus = 'pending' | 'paid' | 'fulfilled' | 'cancelled';
 export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled';
 export type Plan = 'free' | 'growth';

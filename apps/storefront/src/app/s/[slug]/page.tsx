@@ -413,6 +413,10 @@ export default async function StorePage({ params }: { params: { slug: string } }
                     <Link className="btn btn-primary btn-sm" href={`/s/${store.slug}/order/${listing.id}`}>
                       Buy download
                     </Link>
+                  ) : listing.type === 'course' ? (
+                    <Link className="btn btn-primary btn-sm" href={`/s/${store.slug}/order/${listing.id}`}>
+                      Enrol
+                    </Link>
                   ) : (
                     <Link className="btn btn-primary btn-sm" href={`/s/${store.slug}/book/${listing.id}`}>
                       Book appointment

@@ -3172,3 +3172,11 @@ body:has(.ai-fab) .pwa-install-btn {
 [data-theme='dark'] .kv-card-tags > span { color: #93b4ff; background: rgba(147, 180, 255, 0.12); }
 /* Inside a store site, hashtags take the store's own colour. */
 .site-shell .kv-card-tags > a { color: var(--st-accent, var(--blue)); background: color-mix(in srgb, var(--st-accent, var(--blue)) 10%, transparent); }
+
+/* ---------- Course player (/learn/<token>) ---------- */
+.learn-layout { display: grid; gap: 20px; }
+@media (min-width: 900px) {
+  .learn-layout { grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+  .learn-layout > aside { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+}
+.learn-lesson:hover { background: var(--elevated-2); }

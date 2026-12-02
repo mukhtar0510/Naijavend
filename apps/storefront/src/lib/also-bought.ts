@@ -12,7 +12,7 @@ export interface AlsoBoughtItem {
   priceKobo: number;
   compareAtKobo: number | null;
   imageUrl: string | null;
-  type: 'product' | 'service' | 'digital';
+  type: 'product' | 'service' | 'digital' | 'course';
   storeName: string;
   storeSlug: string;
   boughtTogether: number;
@@ -44,7 +44,7 @@ async function catalogueFallback(
         priceKobo: Number(row.price_kobo) || 0,
         compareAtKobo: row.compare_at_kobo == null ? null : Number(row.compare_at_kobo),
         imageUrl: urls[0] ?? null,
-        type: String(row.type) === 'service' ? 'service' : String(row.type) === 'digital' ? 'digital' : 'product',
+        type: String(row.type) === 'service' ? 'service' : String(row.type) === 'digital' ? 'digital' : String(row.type) === 'course' ? 'course' : 'product',
         storeName: String(store?.name ?? ''),
         storeSlug: String(store?.slug ?? ''),
         boughtTogether: 0,
@@ -105,7 +105,7 @@ export async function alsoBought(
           priceKobo: Number(row.price_kobo) || 0,
           compareAtKobo: row.compare_at_kobo == null ? null : Number(row.compare_at_kobo),
           imageUrl: urls[0] ?? null,
-          type: String(row.type) === 'service' ? 'service' : String(row.type) === 'digital' ? 'digital' : 'product',
+          type: String(row.type) === 'service' ? 'service' : String(row.type) === 'digital' ? 'digital' : String(row.type) === 'course' ? 'course' : 'product',
           storeName: String(store?.name ?? ''),
           storeSlug: String(store?.slug ?? ''),
           boughtTogether: units,

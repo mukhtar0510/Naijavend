@@ -15,12 +15,14 @@ export function ListingRow({
   storeId,
   previewUrl,
   removeAction,
+  extraAction,
   children,
 }: {
   listing: Listing;
   storeId: string;
   previewUrl: string;
   removeAction: React.ReactElement;
+  extraAction?: React.ReactNode; // e.g. the Curriculum link on course listings
   children: React.ReactNode; // the server-rendered static summary
 }) {
   const [editing, setEditing] = useState(false);
@@ -38,6 +40,7 @@ export function ListingRow({
       <div className="dash-listing-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
         {children}
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          {extraAction}
           <Link className="btn btn-outline btn-sm" href={previewUrl} target="_blank">
             Preview ↗
           </Link>

@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
   const stock = stockRaw == null ? null : Math.round(Number(stockRaw));
 
   if (!/^[0-9a-f-]{36}$/i.test(storeId)) return apiError(400, 'invalid_store', 'Invalid store.');
-  if (!isListingType(type)) return apiError(422, 'invalid_type', 'Type must be product, service or digital.');
+  if (!isListingType(type)) return apiError(422, 'invalid_type', 'Type must be product, service, digital or course.');
   if (title.length < 2) return apiError(422, 'invalid_title', 'Give the listing a title.');
 
   // Smart-search fields (migration 20261017): a product-level category and up

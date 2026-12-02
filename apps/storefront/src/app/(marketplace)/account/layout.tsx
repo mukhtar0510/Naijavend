@@ -5,6 +5,7 @@ import { HeaderBack } from '@/components/HeaderBack';
 
 const NAV = [
   { href: '/account', label: 'Orders' },
+  { href: '/account/library', label: 'Library' },
   { href: '/account/bookings', label: 'Bookings' },
   { href: '/account/chats', label: 'Chats' },
   { href: '/account/alerts', label: 'Alerts' },

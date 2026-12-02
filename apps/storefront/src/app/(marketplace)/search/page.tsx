@@ -14,7 +14,7 @@ import { MapPin as IcMapPin, Sparkles as IcSparkles, Truck as IcTruck } from 'lu
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Search' };
 
-const KINDS = new Set(['all', 'product', 'service', 'store']);
+const KINDS = new Set(['all', 'product', 'service', 'digital', 'course', 'store']);
 
 function one<T>(v: T | T[] | null | undefined): T | null {
   if (v == null) return null;
@@ -175,7 +175,12 @@ export default async function SearchPage({
           if (listCat !== category && storeCat !== category) return false;
         }
         if (cityLc && !String(store.address ?? '').toLowerCase().replace(/\s+/g, '').includes(cityLc)) return false;
-        if (effectiveKind === 'product' || effectiveKind === 'service' || effectiveKind === 'digital') {
+        if (
+          effectiveKind === 'product' ||
+          effectiveKind === 'service' ||
+          effectiveKind === 'digital' ||
+          effectiveKind === 'course'
+        ) {
           if (String(row.type) !== effectiveKind) return false;
         }
         return true;

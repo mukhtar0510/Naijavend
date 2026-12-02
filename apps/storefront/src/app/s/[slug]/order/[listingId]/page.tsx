@@ -40,6 +40,27 @@ export default async function OrderPage({ params }: { params: { slug: string; li
       </main>
     );
   }
+  // A course with no lessons yet cannot be delivered.
+  if (row.type === 'course') {
+    // The public view exposes the table of contents only; course_lessons itself
+    // has no anon policy, so this must go through the view.
+    const { count } = await supabaseAnon()
+      .from('course_curriculum')
+      .select('lesson_id', { count: 'exact', head: true })
+      .eq('listing_id', row.id);
+    if (!count) {
+      return (
+        <main className="container-narrow" style={{ padding: '48px 20px' }}>
+          <h1>{row.title}</h1>
+          <p className="muted">The seller is still adding lessons, so this course cannot be bought yet.</p>
+          <Link className="btn btn-outline" href={`/s/${params.slug}`}>
+            Back to store
+          </Link>
+        </main>
+      );
+    }
+  }
+
   // A download with no file yet cannot be delivered.
   if (row.type === 'digital' && !row.digital_file_path) {
     return (
@@ -57,7 +78,7 @@ export default async function OrderPage({ params }: { params: { slug: string; li
     id: row.id,
     title: row.title,
     priceKobo: row.price_kobo,
-    type: row.type === 'digital' ? 'digital' : 'product',
+    type: row.type === 'digital' ? 'digital' : row.type === 'course' ? 'course' : 'product',
     fileName: row.digital_file_name,
   };
   return <OrderForm slug={params.slug} listing={listing} />;

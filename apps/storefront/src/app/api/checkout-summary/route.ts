@@ -69,6 +69,26 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Paid courses: the enrollment (and its permanent access link) is minted by
+    // the same trigger that mints downloads. Best-effort before the migration.
+    let courseAccess: Array<{ title: string; accessUrl: string }> = [];
+    if (settled && isBuyer) {
+      const { data: enrollments, error: ceErr } = await sb
+        .from('course_enrollments')
+        .select('access_token, listings(title)')
+        .eq('order_id', order.id)
+        .is('revoked_at', null);
+      if (!ceErr && enrollments) {
+        courseAccess = (enrollments as unknown as Array<{
+          access_token: string;
+          listings: { title: string } | null;
+        }>).map((e) => ({
+          title: e.listings?.title ?? 'Course',
+          accessUrl: `/learn/${e.access_token}`,
+        }));
+      }
+    }
+
     // Tracking link for delivered orders (T09). Best-effort before the migration.
     const { data: delivery } = await sb.from('deliveries').select('tracking_token, status').eq('order_id', order.id).maybeSingle();
 
@@ -103,6 +123,7 @@ export async function GET(req: NextRequest) {
       storeSlug: (order.stores as unknown as { slug: string } | null)?.slug ?? '',
       items: items.map((i) => ({ title: i.listings?.title ?? 'Item', quantity: i.quantity, unitPriceKobo: i.unit_price_kobo })),
       digitalDownloads,
+      courseAccess,
     });
   } catch (err) {
     return internalError('checkout-summary', err);

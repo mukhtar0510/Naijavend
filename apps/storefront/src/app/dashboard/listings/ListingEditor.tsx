@@ -18,7 +18,7 @@ const countToInput = (n: number | null | undefined) => (n == null ? '' : String(
 export function ListingEditor({ storeId, listing }: { storeId: string; listing?: Listing }) {
   const router = useRouter();
   const editing = listing != null;
-  const [type, setType] = useState<'product' | 'service' | 'digital'>(listing?.type ?? 'product');
+  const [type, setType] = useState<'product' | 'service' | 'digital' | 'course'>(listing?.type ?? 'product');
   const [title, setTitle] = useState(listing?.title ?? '');
   const [price, setPrice] = useState(koboToInput(listing?.price_kobo ?? null));
   const [compareAt, setCompareAt] = useState(koboToInput(listing?.compare_at_kobo ?? null));
@@ -358,12 +358,13 @@ export function ListingEditor({ storeId, listing }: { storeId: string; listing?:
         <select
           id={editing ? `ltype-${listing!.id}` : 'ltype'}
           value={type}
-          onChange={(e) => setType(e.target.value as 'product' | 'service' | 'digital')}
+          onChange={(e) => setType(e.target.value as 'product' | 'service' | 'digital' | 'course')}
           disabled={editing}
         >
           <option value="product">Product</option>
           <option value="service">Service (bookable)</option>
           <option value="digital">Digital (ebook, code, file)</option>
+          <option value="course">Course (online lessons)</option>
         </select>
         {editing && <p className="hint">Type can't change after creation — orders and bookings depend on it.</p>}
       </div>
@@ -528,6 +529,27 @@ export function ListingEditor({ storeId, listing }: { storeId: string; listing?:
         )}
         {uploading && <p className="hint">Uploading…</p>}
       </div>
+
+        {type === 'course' && (
+          <div className="field" style={{ background: 'var(--elevated-2)', padding: 12, borderRadius: 10, marginTop: 10 }}>
+            <strong>Curriculum</strong>
+            {editing && listing ? (
+              <>
+                <p className="hint" style={{ margin: '4px 0 8px' }}>
+                  Add sections and lessons. Buyers see the table of contents on the store page and unlock the
+                  lessons after paying; you can mark lessons as free previews.
+                </p>
+                <a className="btn btn-outline btn-sm" href={`/dashboard/listings/${listing.id}/curriculum`}>
+                  Edit curriculum
+                </a>
+              </>
+            ) : (
+              <p className="hint" style={{ margin: '4px 0 0' }}>
+                Save the course first, then add its sections and lessons from the Listings page.
+              </p>
+            )}
+          </div>
+        )}
 
         {type === 'digital' && (
           <div className="field" style={{ background: 'var(--elevated-2)', padding: 12, borderRadius: 10, marginTop: 10 }}>
