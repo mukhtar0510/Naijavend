@@ -14,13 +14,37 @@ const ZONE_IDS = new Set(ZONE_LANDMARKS.map((l) => l.id));
 
 export type ZoneMap = Record<string, { enabled: boolean; fee_kobo: number }>;
 
+// Sellers may also draw their own zones ("Tanke", "GRA", "Airport road").
+// Their ids are namespaced so they can never collide with a landmark id; the
+// fee still lives in the same zones map, and the human label lives beside it in
+// zone_labels.
+export const CUSTOM_ZONE_RE = /^c_[a-z0-9]{2,20}$/;
+export type CustomZone = { id: string; label: string; fee_kobo: number; enabled: boolean };
+
 export function isZoneId(id: unknown): id is string {
-  return typeof id === 'string' && ZONE_IDS.has(id);
+  return typeof id === 'string' && (ZONE_IDS.has(id) || CUSTOM_ZONE_RE.test(id));
 }
 
-export function zoneLabel(id: string | null | undefined): string {
+export function zoneLabel(id: string | null | undefined, deliveryOptions?: unknown): string {
   const l = ZONE_LANDMARKS.find((z) => z.id === id);
-  return l ? `${l.short ?? l.name}${l.place && l.place !== 'Ilorin' ? `, ${l.place}` : ''}` : '';
+  if (l) return `${l.short ?? l.name}${l.place && l.place !== 'Ilorin' ? `, ${l.place}` : ''}`;
+  const custom = customZonesOf(deliveryOptions).find((z) => z.id === id);
+  return custom?.label ?? '';
+}
+
+/** Seller-drawn zones, in saved order, with their labels. */
+export function customZonesOf(deliveryOptions: unknown): CustomZone[] {
+  const rawLabels = (deliveryOptions as { zone_labels?: unknown } | null)?.zone_labels;
+  if (!rawLabels || typeof rawLabels !== 'object') return [];
+  const fees = zonesOf(deliveryOptions);
+  const out: CustomZone[] = [];
+  for (const [id, value] of Object.entries(rawLabels as Record<string, unknown>)) {
+    if (!CUSTOM_ZONE_RE.test(id)) continue;
+    const label = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+    if (!label) continue;
+    out.push({ id, label, fee_kobo: fees[id]?.fee_kobo ?? 0, enabled: fees[id]?.enabled ?? false });
+  }
+  return out;
 }
 
 /** Read the zone map out of a store's delivery_options (tolerates legacy shapes). */
@@ -43,9 +67,13 @@ export function zonesOf(deliveryOptions: unknown): ZoneMap {
 /** Enabled zones for buyers, in landmark order. */
 export function enabledZones(deliveryOptions: unknown): Array<{ id: string; label: string; feeKobo: number }> {
   const z = zonesOf(deliveryOptions);
-  return ZONE_LANDMARKS.filter((l) => z[l.id]?.enabled).map((l) => ({
+  const landmarkZones = ZONE_LANDMARKS.filter((l) => z[l.id]?.enabled).map((l) => ({
     id: l.id,
     label: zoneLabel(l.id),
     feeKobo: z[l.id].fee_kobo,
   }));
+  const customZones = customZonesOf(deliveryOptions)
+    .filter((c) => c.enabled)
+    .map((c) => ({ id: c.id, label: c.label, feeKobo: c.fee_kobo }));
+  return [...landmarkZones, ...customZones];
 }

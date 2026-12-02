@@ -13,6 +13,7 @@ import { Calendar as IcCalendar, Image as IcImage, ShoppingBag as IcShoppingBag 
 import { PlanUpsell } from '@/components/PlanUpsell';
 import { FEATURES } from '@/lib/flags';
 import { hasFeature as hasPlanFeature, planNameFor } from '@/lib/plans';
+import { enabledZones } from '@/lib/deliveryZones';
 
 export const dynamic = 'force-dynamic';
 
@@ -134,7 +135,10 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
 
       <div style={{ marginTop: 28 }}>
         {hasPlanFeature(store as { plan?: string | null; plan_expires_at?: string | null }, 'discounts', FEATURES.planGating) ? (
-          <DiscountManager initial={(promoRows ?? []) as DiscountRow[]} />
+          <DiscountManager
+            initial={(promoRows ?? []) as DiscountRow[]}
+            zones={enabledZones((store as unknown as { delivery_options?: unknown }).delivery_options)}
+          />
         ) : (
           <PlanUpsell title="Discount codes" planName={planNameFor('discounts')}>
             Make codes like SALE10 for buyers to use at checkout on the {planNameFor('discounts')} plan.

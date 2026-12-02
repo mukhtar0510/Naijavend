@@ -22,6 +22,7 @@ interface CheckoutData {
   status: string;
   deliveryMethod?: string;
   deliveryZone?: string;
+  deliveryZoneLabel?: string;
   deliveryFeeKobo?: number;
   paymentStatus?: string;
   paymentMethod?: string;
@@ -94,7 +95,7 @@ export default function CheckoutPage({
       : data.deliveryMethod === 'rider'
         ? 'Same-city rider'
         : data.deliveryMethod === 'zone'
-          ? `Delivery to ${zoneLabel(data.deliveryZone) || 'your zone'}`
+          ? `Delivery to ${data.deliveryZoneLabel || zoneLabel(data.deliveryZone) || 'your zone'}`
           : 'Courier';
 
   return (

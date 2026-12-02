@@ -5,7 +5,7 @@ import { getSellerClient, getOwnStore } from '@/lib/auth';
 import { revalidateStore } from '@/lib/revalidate';
 import { apiError, apiOk, internalError } from '@/lib/api';
 import { sanitizeText, isValidPhone, isValidHexColor, isStoreCategory, categoryLabel, isStoreFont, isStoreLayout, LISTING_STYLES, HOVER_ANIMS, isBackgroundGradient, BACKGROUND_IMAGE_STYLES, BACKGROUND_OVERLAYS, CONTENT_WIDTHS } from '@idevtenancy/shared';
-import { zonesOf } from '@/lib/deliveryZones';
+import { CUSTOM_ZONE_RE, zonesOf } from '@/lib/deliveryZones';
 import { inIlorin } from '@/lib/ilorin';
 import { effectivePlan } from '@/lib/plans';
 import { STORE_TEMPLATES } from '@idevtenancy/shared';
@@ -56,9 +56,20 @@ function safeDeliveryOptions(v: unknown): Record<string, unknown> | null {
   if (typeof v !== 'object') return null;
   const raw = v as Record<string, unknown>;
   const out: Record<string, unknown> = {};
-  // Landmark delivery zones: only known zone ids, fees clamped (lib/deliveryZones).
+  // Landmark + seller-drawn delivery zones: only known shapes, fees clamped.
   const zones = zonesOf(raw);
   if (Object.keys(zones).length) out.zones = zones;
+  // Labels for the seller's own zones, kept only while that zone is on.
+  const labels = raw.zone_labels;
+  if (labels && typeof labels === 'object') {
+    const clean: Record<string, string> = {};
+    for (const [id, v] of Object.entries(labels as Record<string, unknown>)) {
+      if (!CUSTOM_ZONE_RE.test(id) || typeof v !== 'string' || !zones[id]?.enabled) continue;
+      const label = v.replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (label) clean[id] = label;
+    }
+    if (Object.keys(clean).length) out.zone_labels = clean;
+  }
   for (const method of ['pickup', 'rider', 'courier']) {
     const opt = raw[method];
     if (opt == null || typeof opt !== 'object') continue;

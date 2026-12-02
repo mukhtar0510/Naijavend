@@ -16,8 +16,10 @@ export interface DiscountRow {
 }
 
 // Discount-code manager (Shopify-style promos): create, pause, delete —
-// with live usage counts. Buyer side validates at order time.
-export function DiscountManager({ initial }: { initial: DiscountRow[] }) {
+// with live usage counts. Buyer side validates at order time. `zones` is the
+// seller's enabled delivery zones (landmarks + their own), so a code can be
+// limited to any area they actually deliver to.
+export function DiscountManager({ initial, zones }: { initial: DiscountRow[]; zones?: Array<{ id: string; label: string }> }) {
   const [codes, setCodes] = useState<DiscountRow[]>(initial);
   const [code, setCode] = useState('');
   const [percent, setPercent] = useState('');
@@ -122,9 +124,12 @@ export function DiscountManager({ initial }: { initial: DiscountRow[] }) {
             <label htmlFor="dzone">Only for delivery to</label>
             <select id="dzone" value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
               <option value="">Any order</option>
-              {ZONE_LANDMARKS.map((z) => (
+              {(zones && zones.length > 0
+                ? zones
+                : ZONE_LANDMARKS.map((z) => ({ id: z.id, label: zoneLabel(z.id) }))
+              ).map((z) => (
                 <option key={z.id} value={z.id}>
-                  {zoneLabel(z.id)}
+                  {z.label}
                 </option>
               ))}
             </select>

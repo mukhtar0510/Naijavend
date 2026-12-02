@@ -6,6 +6,7 @@ import { apiError, apiOk, internalError } from '@/lib/api';
 import { rateLimit, clientIp } from '@/lib/ratelimit';
 import { verifyPayToken } from '@/lib/paytoken';
 import { getCustomerUser } from '@/lib/auth';
+import { zoneLabel } from '@/lib/deliveryZones';
 
 export async function GET(req: NextRequest) {
   const rl = rateLimit(`checkout-summary:${clientIp(req)}`, 30, 60_000);
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
       .from('orders')
       // `*` (not an explicit column list) so this keeps working before the T04
       // payment columns migration is applied.
-      .select('*, stores(name, slug), order_items(quantity, unit_price_kobo, listings(title, type))')
+      .select('*, stores(name, slug, delivery_options), order_items(quantity, unit_price_kobo, listings(title, type))')
       .eq('id', orderId)
       .maybeSingle();
     if (error) throw error;
@@ -121,6 +122,10 @@ export async function GET(req: NextRequest) {
       paymentProofUrl: isBuyer ? order.payment_proof_url ?? null : null,
       storeName: (order.stores as unknown as { name: string } | null)?.name ?? 'Store',
       storeSlug: (order.stores as unknown as { slug: string } | null)?.slug ?? '',
+      deliveryZoneLabel: zoneLabel(
+        (order as { delivery_zone?: string }).delivery_zone ?? '',
+        (order.stores as unknown as { delivery_options?: unknown } | null)?.delivery_options,
+      ),
       items: items.map((i) => ({ title: i.listings?.title ?? 'Item', quantity: i.quantity, unitPriceKobo: i.unit_price_kobo })),
       digitalDownloads,
       courseAccess,

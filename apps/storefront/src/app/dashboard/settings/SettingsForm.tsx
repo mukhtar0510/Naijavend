@@ -7,7 +7,7 @@ import { CategoryPicker } from '@/components/CategoryPicker';
 import { FEATURES } from '@/lib/flags';
 import { BUSINESS_DAYS, categoryLabel, type BusinessHours } from '@idevtenancy/shared';
 import { CategoryIcon } from '@/lib/categories';
-import { ZONE_LANDMARKS, zonesOf } from '@/lib/deliveryZones';
+import { ZONE_LANDMARKS, customZonesOf, zonesOf } from '@/lib/deliveryZones';
 
 interface StoreSettings {
   name: string;
@@ -83,6 +83,11 @@ export function SettingsForm({ store, whatsapp }: { store: StoreSettings; whatsa
       ZONE_LANDMARKS.map((l) => [l.id, { enabled: saved[l.id]?.enabled ?? false, feeNaira: feeNairaInput(saved[l.id]?.fee_kobo ?? 0) }]),
     );
   });
+  // The seller's own zones (Tanke, GRA, Airport road…): name + fee, then saved
+  // into the same zones map so checkout, discount codes and orders all agree.
+  const [customZones, setCustomZones] = useState<Array<{ id: string; label: string; feeNaira: string }>>(() =>
+    customZonesOf(store.delivery_options).map((z) => ({ id: z.id, label: z.label, feeNaira: feeNairaInput(z.fee_kobo) })),
+  );
   const [isDropshipper, setIsDropshipper] = useState(store.is_dropshipper);
   const [dropshipInfo, setDropshipInfo] = useState(store.dropship_info ?? '');
   const [busy, setBusy] = useState(false);
@@ -116,10 +121,20 @@ export function SettingsForm({ store, whatsapp }: { store: StoreSettings; whatsa
                 { enabled: true, fee_kobo: Math.max(0, Math.round((Number(deliveryOpts[m.key].feeNaira) || 0) * 100)) },
               ])
             ),
-            zones: Object.fromEntries(
-              Object.entries(zones)
-                .filter(([, z]) => z.enabled)
-                .map(([id, z]) => [id, { enabled: true, fee_kobo: Math.max(0, Math.round((Number(z.feeNaira) || 0) * 100)) }])
+            zones: {
+              ...Object.fromEntries(
+                Object.entries(zones)
+                  .filter(([, z]) => z.enabled)
+                  .map(([id, z]) => [id, { enabled: true, fee_kobo: Math.max(0, Math.round((Number(z.feeNaira) || 0) * 100)) }])
+              ),
+              ...Object.fromEntries(
+                customZones
+                  .filter((z) => z.label.trim())
+                  .map((z) => [z.id, { enabled: true, fee_kobo: Math.max(0, Math.round((Number(z.feeNaira) || 0) * 100)) }])
+              ),
+            },
+            zone_labels: Object.fromEntries(
+              customZones.filter((z) => z.label.trim()).map((z) => [z.id, z.label.trim()])
             ),
           },
           businessHours: hours,
@@ -389,6 +404,71 @@ export function SettingsForm({ store, whatsapp }: { store: StoreSettings; whatsa
             );
           })}
         </div>
+      </div>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <h2 style={{ fontSize: 18 }}>My own delivery zones</h2>
+        <p className="hint" style={{ marginTop: 0 }}>
+          Deliver to areas that aren&apos;t on the list — name the place your buyers know (Tanke, GRA, Airport road) and
+          set the fee. These appear at checkout beside the landmark zones, and discount codes can be limited to one.
+        </p>
+        {customZones.length === 0 ? (
+          <p className="muted" style={{ marginTop: 0 }}>No zones of your own yet.</p>
+        ) : (
+          <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+            {customZones.map((z, i) => (
+              <div key={z.id} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                <div className="field" style={{ flex: '1 1 200px', margin: 0 }}>
+                  <label htmlFor={`cz-${z.id}`}>Area name</label>
+                  <input
+                    id={`cz-${z.id}`}
+                    type="text"
+                    maxLength={60}
+                    value={z.label}
+                    placeholder={i === 0 ? 'Tanke' : 'GRA'}
+                    onChange={(e) =>
+                      setCustomZones((prev) => prev.map((row) => (row.id === z.id ? { ...row, label: e.target.value } : row)))
+                    }
+                  />
+                </div>
+                <div className="field" style={{ flex: '0 0 140px', margin: 0 }}>
+                  <label htmlFor={`cf-${z.id}`}>Fee (₦)</label>
+                  <input
+                    id={`cf-${z.id}`}
+                    type="number"
+                    min={0}
+                    max={1_000_000}
+                    value={z.feeNaira}
+                    placeholder="0"
+                    onChange={(e) =>
+                      setCustomZones((prev) => prev.map((row) => (row.id === z.id ? { ...row, feeNaira: e.target.value } : row)))
+                    }
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setCustomZones((prev) => prev.filter((row) => row.id !== z.id))}
+                  aria-label={`Remove ${z.label || 'zone'}`}
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          onClick={() =>
+            setCustomZones((prev) => [
+              ...prev,
+              { id: `c_${Math.random().toString(36).slice(2, 10)}`, label: '', feeNaira: '' },
+            ])
+          }
+        >
+          Add a zone
+        </button>
       </div>
 
       {FEATURES.dropshipperMode && (
