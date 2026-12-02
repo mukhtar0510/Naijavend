@@ -37,12 +37,17 @@ const LINKS = [
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // Presence of the seller session hint cookie (set at login, cleared at
+  // sign-out) keeps the marketplace header honest: a seller browsing the
+  // public site sees their dashboard, not a second sign-in prompt.
+  const [sellerSignedIn, setSellerSignedIn] = useState(false);
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   // Route changes should always close the drawer (link click, back button).
   useEffect(() => {
     setOpen(false);
+    setSellerSignedIn(document.cookie.split(';').some((c) => c.trim() === 'idev_seller_hint=1'));
   }, [pathname]);
 
   const closeMenu = useCallback(() => setOpen(false), []);
@@ -111,12 +116,14 @@ export function SiteHeader() {
             <UserRound size={17} aria-hidden />
             <span>Account</span>
           </Link>
-          <Link href="/dashboard/signin" className="nv-header-top-link nv-header-sellerlogin">
-            Seller login
-          </Link>
+          {!sellerSignedIn && (
+            <Link href="/dashboard/signin" className="nv-header-top-link nv-header-sellerlogin">
+              Seller login
+            </Link>
+          )}
           <Link href="/dashboard" className="btn btn-cta btn-sm nv-header-sell">
             <Store size={15} aria-hidden />
-            Sell free
+            {sellerSignedIn ? 'My dashboard' : 'Sell free'}
           </Link>
           <button
             type="button"
@@ -132,7 +139,7 @@ export function SiteHeader() {
       </div>
 
       {/* Phone menu: slide-in panel with seller login (owner, 21 Nov 2026). */}
-      <MobileMenu open={open} onClose={closeMenu} isActive={isActive} />
+      <MobileMenu open={open} onClose={closeMenu} isActive={isActive} sellerSignedIn={sellerSignedIn} />
     </header>
   );
 }

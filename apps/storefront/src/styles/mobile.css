@@ -302,7 +302,7 @@
   .dash-mobile-foot form { display: contents; }
   .dash-mobile-signout { color: #d43a3a; }
 
-  .dash-main { padding: 18px 14px 48px !important; }
+  .dash-main { padding: 18px 14px 88px !important; } /* clears the floating AI button */
   .dash-section { margin-top: 26px; }
 }
 
@@ -475,7 +475,7 @@
   .auth-mode button { font-size: 13.5px; padding: 8px 12px; }
 
   /* Dashboard on phones: compact */
-  .dash-main { padding: 14px 12px 40px !important; }
+  .dash-main { padding: 14px 12px 84px !important; }
   .dash-section { margin-top: 20px; }
   .card-elevated p[style*="32px"] { font-size: 24px !important; }
   .data-table th, .data-table td { padding: 8px 9px; font-size: 12.5px; }

@@ -1,6 +1,7 @@
+import { redirect } from 'next/navigation';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { InAppBrowserWarning } from '@/components/InAppBrowserWarning';
-import { BackToMarket } from '@/components/BackToMarket';
+import { getSellerClient } from '@/lib/auth';
 
 import Link from 'next/link';
 import { Bot as IcBot, Lock as IcLock, MessageCircle as IcMessageCircle, Store as IcStore, TrendingUp as IcTrendingUp, Zap as IcZap } from 'lucide-react';
@@ -30,6 +31,12 @@ export default async function SignInPage({
   searchParams: { next?: string };
 }) {
   const next = safeNext(searchParams.next);
+
+  // A seller with a live (or refreshable) session should never be asked to
+  // sign in again after wandering onto the marketplace — send them straight
+  // back to their dashboard.
+  const signedIn = await getSellerClient();
+  if (signedIn) redirect(next);
 
   return (
     <div className="auth-shell">
@@ -87,7 +94,6 @@ export default async function SignInPage({
           </p>
         </div>
       </main>
-      <BackToMarket label="Kwaravend" />
     </div>
   );
 }

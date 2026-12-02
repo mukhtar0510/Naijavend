@@ -15,6 +15,10 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const ACCESS_TOKEN_COOKIE = 'idev_access_token';
 export const REFRESH_TOKEN_COOKIE = 'idev_refresh_token';
+// Readable by the marketplace header (not httpOnly) so it can greet a signed-in
+// seller with "Dashboard" instead of "Seller login". It carries no token —
+// only a hint that the real session cookies exist.
+export const SELLER_HINT_COOKIE = 'idev_seller_hint';
 const CUSTOMER_TOKEN_COOKIE = 'idev_customer_token';
 export const CUSTOMER_REFRESH_COOKIE = 'idev_customer_refresh_token';
 
@@ -71,12 +75,14 @@ export async function setSessionCookies(accessToken: string, refreshToken: strin
   // refresh — a Google-signed-in seller stays logged in with normal use.
   jar.set(ACCESS_TOKEN_COOKIE, accessToken, { ...opts, maxAge: 60 * 60 });
   jar.set(REFRESH_TOKEN_COOKIE, refreshToken, { ...opts, maxAge: 60 * 60 * 24 * 30 });
+  jar.set(SELLER_HINT_COOKIE, '1', { ...opts, httpOnly: false, maxAge: 60 * 60 * 24 * 30 });
 }
 
 export async function clearSessionCookies() {
   const jar = await cookies();
   jar.delete(ACCESS_TOKEN_COOKIE);
   jar.delete(REFRESH_TOKEN_COOKIE);
+  jar.delete(SELLER_HINT_COOKIE);
 }
 
 /** Returns a Supabase client acting as the signed-in seller, or null. Refreshes expired tokens. */

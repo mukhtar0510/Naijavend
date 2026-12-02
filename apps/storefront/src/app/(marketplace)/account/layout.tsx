@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { getCustomerUser, getCustomerClient } from '@/lib/auth';
 import { AccountNav } from './AccountNav';
+import { HeaderBack } from '@/components/HeaderBack';
+import { AiFab } from '@/components/AiFab';
 
 const NAV = [
   { href: '/account', label: 'Orders' },
@@ -38,24 +40,34 @@ export default async function AccountLayout({ children }: { children: React.Reac
       .join('') || '\u{1F642}';
 
   return (
-    <div className="container" style={{ padding: '24px 20px' }}>
-      <div className="account-tabs" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 20 }}>
-        <AccountNav items={NAV} />
-        <span style={{ flex: 1 }} />
-        <Link href="/account/profile" className="acct-who" title="Edit your profile">
-          {avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- customer-supplied remote URL
-            <img className="acct-who-avatar" src={avatarUrl} alt="" />
-          ) : (
-            <span className="acct-who-avatar acct-who-initials" aria-hidden>{initials}</span>
-          )}
-          <span className="acct-who-name">Hi, {firstName}</span>
-        </Link>
-        <form action="/api/account/signout" method="post">
-          <button className="btn btn-outline btn-sm" type="submit">Sign out</button>
-        </form>
-      </div>
+    <div className="container acct-shell">
+      <header className="acct-bar">
+        <div className="acct-bar-lead">
+          <HeaderBack fallbackHref="/home" label="Back to marketplace" />
+          <span className="acct-bar-title">My account</span>
+        </div>
+
+        <nav className="acct-bar-nav" aria-label="Account sections">
+          <AccountNav items={NAV} />
+        </nav>
+
+        <div className="acct-bar-user">
+          <Link href="/account/profile" className="acct-who" title="Edit your profile">
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- customer-supplied remote URL
+              <img className="acct-who-avatar" src={avatarUrl} alt="" />
+            ) : (
+              <span className="acct-who-avatar acct-who-initials" aria-hidden>{initials}</span>
+            )}
+            <span className="acct-who-name">Hi, {firstName}</span>
+          </Link>
+          <form action="/api/account/signout" method="post">
+            <button className="acct-bar-signout" type="submit">Sign out</button>
+          </form>
+        </div>
+      </header>
       {children}
+      <AiFab href="/account/ai" label="Ask Kwaravend AI" />
     </div>
   );
 }

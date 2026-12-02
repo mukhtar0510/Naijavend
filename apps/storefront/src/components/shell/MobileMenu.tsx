@@ -50,10 +50,12 @@ export function MobileMenu({
   open,
   onClose,
   isActive,
+  sellerSignedIn = false,
 }: {
   open: boolean;
   onClose: () => void;
   isActive: (href: string) => boolean;
+  sellerSignedIn?: boolean;
 }) {
   const panelRef = React.useRef<HTMLDivElement>(null);
   const [dark, setDark] = React.useState(false);
@@ -152,12 +154,20 @@ export function MobileMenu({
                   <span>Manage your store, orders and deliveries.</span>
                 </div>
                 <div className="kv-mmenu-card-actions">
-                  <Link href="/dashboard/signin" className="btn btn-primary btn-sm">
-                    <LogIn size={15} aria-hidden /> Log in as a seller
-                  </Link>
-                  <Link href="/dashboard" className="btn btn-cta btn-sm">
-                    Open a free store
-                  </Link>
+                  {sellerSignedIn ? (
+                    <Link href="/dashboard" className="btn btn-primary btn-sm">
+                      <Store size={15} aria-hidden /> My dashboard
+                    </Link>
+                  ) : (
+                    <>
+                      <Link href="/dashboard/signin" className="btn btn-primary btn-sm">
+                        <LogIn size={15} aria-hidden /> Log in as a seller
+                      </Link>
+                      <Link href="/dashboard" className="btn btn-cta btn-sm">
+                        Open a free store
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
               <div className="kv-mmenu-card">

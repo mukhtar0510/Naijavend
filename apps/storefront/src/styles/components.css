@@ -1641,6 +1641,52 @@
   .back-to-market-link { padding: 8px 10px; }
 }
 
+/* ---------- Floating AI launcher (seller + buyer dashboards) ---------- */
+.ai-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 45; /* above page content, below the mobile drawer/scrim (50/51) */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 15px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.35), 4px 4px 0 rgba(15, 23, 42, 0.14);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.ai-fab:hover { color: #fff; text-decoration: none; transform: translateY(-2px); }
+.ai-fab:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+[data-theme='dark'] .ai-fab { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 4px 4px 0 rgba(0, 0, 0, 0.35); }
+@media (max-width: 640px) {
+  .ai-fab { right: 12px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); padding: 13px; }
+  .ai-fab-label { display: none; }
+  .kv-has-bottomnav .ai-fab { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- Dashboard header back control ---------- */
+.header-back {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--elevated);
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+}
+.header-back:hover { border-color: var(--blue); color: var(--blue); text-decoration: none; }
+.dash-mobile-bar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
 .map-embed { position: relative; }
 .map-embed-canvas { height: 220px; z-index: 0; transition: opacity 0.3s ease; }
 .map-embed-open {
@@ -2634,10 +2680,144 @@
 }
 .ai-app-send { flex: 0 0 auto; min-height: 40px; }
 
+/* ---- AI Studio: mode switch, refreshed head, post bubbles ---- */
+.ai-studio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 4px 2px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.ai-studio-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ai-studio-glyph {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  color: #fff;
+}
+.ai-studio-title { margin: 0; font-size: 16.5px; line-height: 1.2; }
+.ai-studio-sub {
+  margin: 1px 0 0;
+  max-width: 52ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.ai-studio-head-actions { display: flex; align-items: center; gap: 8px; }
+.ai-studio-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ai-studio-reset:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+.ai-studio-reset:disabled { opacity: 0.45; cursor: default; }
+.ai-studio-mode { display: flex; gap: 4px; padding: 10px 2px 0; }
+.ai-studio-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ai-studio-mode-btn:hover { background: var(--elevated); color: var(--text); }
+.ai-studio-mode-btn.is-active { background: var(--blue-tint); color: var(--blue); }
+.ai-studio-thread { padding-top: 16px; }
+.ai-studio-empty { margin: auto; max-width: 460px; padding: 20px 16px; text-align: center; }
+.ai-studio-empty-glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  background: var(--blue-tint);
+  color: var(--blue);
+}
+.ai-studio-empty h2 { margin: 0 0 6px; font-size: 19px; }
+.ai-studio-empty p { margin: 0; font-size: 13.5px; line-height: 1.55; }
+.ai-bubble-text { white-space: pre-wrap; word-break: break-word; }
+.ai-bubble-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0.8;
+}
+.ai-bubble-copy:hover { opacity: 1; }
+.ai-studio-platforms { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 2px; }
+.ai-studio-platform-label {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ai-studio-composer { flex: 0 0 auto; }
+.ai-studio-send { width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 12px; display: inline-grid; place-items: center; }
+
+/* The seller shell adds a sticky top bar; keep the panel inside what is left. */
+.dash-shell .ai-app { height: calc(100dvh - 96px); min-height: 380px; }
+
 @media (max-width: 640px) {
-  .ai-app { height: calc(100dvh - 118px); }
-  .ai-app-top { padding: 4px 0 10px; }
-  .ai-app-composer { padding: 8px 10px; }
+  /* Phones: let the page scroll and keep the composer pinned above the buyer
+     bottom nav, instead of trapping content in a fixed-height scroll box. */
+  .ai-app { height: auto; min-height: calc(100dvh - 210px); }
+  .dash-shell .ai-app { height: auto; min-height: calc(100dvh - 180px); }
+  .ai-app-thread { flex: 1 0 auto; overflow: visible; padding-bottom: 8px; }
+  .ai-app-composer {
+    position: sticky;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 30;
+    padding: 8px 10px;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .kv-has-bottomnav .ai-app-composer { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .ai-app-input { font-size: 16px; } /* stops iOS zooming the whole page on focus */
+  .ai-app-top { padding: 2px 0 10px; }
+  .ai-studio-head { padding-bottom: 10px; }
+  .ai-studio-sub { white-space: normal; }
+  .ai-studio-head-actions { width: 100%; justify-content: space-between; }
+  .ai-studio-empty { padding: 12px 8px; }
+  .ai-studio-empty h2 { font-size: 17px; }
+  .ai-app-starters { justify-content: flex-start; }
+  .ai-chip { text-align: left; }
+}
+
+@media (max-width: 380px) {
+  .ai-studio-glyph { width: 34px; height: 34px; }
+  .ai-studio-title { font-size: 15.5px; }
 }
 
 /* ================= Buyer account page: hero actions, quick tiles, stats ================= */

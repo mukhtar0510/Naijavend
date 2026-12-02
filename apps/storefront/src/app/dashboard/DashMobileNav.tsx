@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { purgeSupabaseBrowserState } from '@/lib/oauth-cleanup';
+import { HeaderBack } from '@/components/HeaderBack';
 import { UnreadBadge } from './notifications/UnreadBadge';
 
 /**
@@ -40,9 +41,12 @@ export function DashMobileNav({
   return (
     <div className="dash-mobile">
       <header className="dash-mobile-bar">
-        <Link href="/dashboard" className="logo" aria-label="Kwaravend dashboard">
-          Kwara<span>vend</span>
-        </Link>
+        <div className="dash-mobile-bar-left">
+          <HeaderBack fallbackHref="/home" label="Back to marketplace" />
+          <Link href="/dashboard" className="logo" aria-label="Kwaravend dashboard">
+            Kwara<span>vend</span>
+          </Link>
+        </div>
         <div className="dash-mobile-actions">
           <button
             type="button"

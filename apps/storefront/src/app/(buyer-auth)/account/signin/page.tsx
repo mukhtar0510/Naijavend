@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { BadgeCheck, MapPin, MessageSquare, Star } from 'lucide-react';
-import { BackToMarket } from '@/components/BackToMarket';
+import { BadgeCheck, ArrowLeft, MapPin, MessageSquare, Star } from 'lucide-react';
 import { KwaravendLogoMark } from '@/components/KwaravendLogo';
 import { SignInPanel, type AuthMode } from './SignInPanel';
 
@@ -73,11 +72,12 @@ export default async function CustomerSignInPage({
 
       <section className="nv-auth-panel">
         <div className="nv-auth-panel-inner">
+          <Link href="/home" className="nv-auth-back">
+            <ArrowLeft size={15} aria-hidden /> Back to marketplace
+          </Link>
           <SignInPanel next={next} initialMode={initialMode} />
         </div>
       </section>
-
-      <BackToMarket label="Kwaravend" />
     </main>
   );
 }

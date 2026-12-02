@@ -6,7 +6,7 @@ import { StaffGuard } from './StaffGuard';
 import { DashNav } from './DashNav';
 import { DashMobileNav } from './DashMobileNav';
 import { ThemeToggleCompact } from '@/components/ThemeToggleCompact';
-import { BackToMarket } from '@/components/BackToMarket';
+import { AiFab } from '@/components/AiFab';
 
 const NAV = [
   { href: '/dashboard', label: 'Overview' },
@@ -74,6 +74,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
           <DashNav items={STAFF_NAV} />
           <div className="dash-sidebar-foot">
+            <Link href="/home" className="dash-sidebar-link">← Marketplace</Link>
             <Link href={`/s/${membership.slug}`} className="dash-sidebar-link dash-sidebar-view" target="_blank">
               View store ↗
             </Link>
@@ -86,7 +87,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <StaffGuard allowed={['/dashboard/pos', '/dashboard/orders']} />
           {children}
         </div>
-        <BackToMarket label="Marketplace" />
+        {/* Staff are redirected away from AI Studio, so no AI launcher here. */}
       </div>
     );
   }
@@ -105,6 +106,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </div>
         <DashNav items={NAV} />
         <div className="dash-sidebar-foot">
+          <Link href="/home" className="dash-sidebar-link">← Marketplace</Link>
           {store && (
             <Link href={`/s/${store.slug}`} className="dash-sidebar-link dash-sidebar-view" target="_blank">
               View my store ↗
@@ -116,7 +118,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </div>
       </aside>
       <div className="dash-main">{children}</div>
-      <BackToMarket label="Marketplace" />
+      <AiFab href="/dashboard/ai" label="Open AI Studio" />
     </div>
   );
 }

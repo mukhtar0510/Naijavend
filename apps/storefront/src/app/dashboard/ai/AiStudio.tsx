@@ -1,19 +1,30 @@
 'use client';
 
-// AI Studio — chat-app layout. One message thread (assistant chat + social
-// post drafts look like messages), a sticky composer at the bottom, starter
-// chips that send immediately, and a tools strip to open the social-post
-// generator. Stateless: the last 10 messages ride along on every chat call.
+// AI Studio — chat-app layout with two modes: business chat and social-post
+// drafting. One message thread, a sticky composer, starter chips and a clear
+// mode switch. Image generation intentionally lives outside the studio: the
+// design and onboarding flows already generate brand imagery, and the extra
+// generator made the panel cramped on phones.
+// Stateless: the last 10 messages ride along on every chat call.
 
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
-import { Hand as IcHand, Image as IcImage, Megaphone as IcMegaphone, MessageCircle as IcMessageCircle } from 'lucide-react';
+import {
+  ArrowUp,
+  Copy,
+  Megaphone,
+  MessageCircle,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 
 interface ChatMsg {
   role: 'user' | 'assistant';
   content: string;
-  kind?: 'text' | 'post' | 'image';
+  kind?: 'text' | 'post';
 }
+
+type Mode = 'chat' | 'social';
+type Platform = 'whatsapp' | 'instagram' | 'facebook';
 
 const STARTERS = [
   'How do I get more orders this week?',
@@ -21,7 +32,11 @@ const STARTERS = [
   'How should I price my products?',
 ];
 
-const PLATFORMS = ['whatsapp', 'instagram', 'facebook'];
+const PLATFORMS: { id: Platform; label: string }[] = [
+  { id: 'whatsapp', label: 'WhatsApp' },
+  { id: 'instagram', label: 'Instagram' },
+  { id: 'facebook', label: 'Facebook' },
+];
 
 async function callApi(url: string, body: unknown): Promise<Record<string, unknown>> {
   const res = await fetch(url, {
@@ -39,51 +54,41 @@ async function callApi(url: string, body: unknown): Promise<Record<string, unkno
 }
 
 export function AiStudio({ storeName }: { storeName: string }) {
+  const [mode, setMode] = useState<Mode>('chat');
   const [messages, setMessages] = useState<ChatMsg[]>([]);
-  const [chatInput, setChatInput] = useState('');
-  const [chatBusy, setChatBusy] = useState(false);
-  const [chatError, setChatError] = useState('');
-  const threadRef = useRef<HTMLDivElement>(null);
-  const composerRef = useRef<HTMLTextAreaElement>(null);
-
-  // Social-post generator (opened from the tools strip)
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const [platform, setPlatform] = useState<'whatsapp' | 'instagram' | 'facebook'>('whatsapp');
-  const setPlatformSafe = (p: typeof platform) => setPlatform(p);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [platform, setPlatform] = useState<Platform>('whatsapp');
   const [copied, setCopied] = useState(false);
+  const [provider, setProvider] = useState<string | null>(null);
+
+  const threadRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Latest generated caption, for the Copy button on post bubbles. A ref (not
   // state) because the same draft is already rendered in the thread.
   const latestPostRef = useRef('');
 
-  // 'gemini' | 'basic' — surfaced so sellers know which brain answered.
-  const [provider, setProvider] = useState<string | null>(null);
-
-  // AI image generator (opened from the tools strip)
-  const [imageToolOpen, setImageToolOpen] = useState(false);
-  const [imagePrompt, setImagePrompt] = useState('');
-  const [imageBusy, setImageBusy] = useState(false);
-  const [imageError, setImageError] = useState('');
-  const latestImageRef = useRef<{ url: string; alt: string } | null>(null);
-
-  // Downloaded/generated image the seller can save or re-send. A ref so the
-  // last generated image is easy to download / send to WhatsApp without re-fetch.
-  const lastImageRef = useRef<{ url: string; alt: string } | null>(null);
-
   useEffect(() => {
     threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight, behavior: 'smooth' });
-  }, [messages, chatBusy]);
+  }, [messages, busy]);
 
-  // --- Shared submit: composer form AND starter chips go through this, taking
-  // the text as an argument so a chip press never races stale input state.
+  function switchMode(next: Mode) {
+    setMode(next);
+    setError('');
+    inputRef.current?.focus();
+  }
+
+  // --- Chat -------------------------------------------------------------
   async function sendChat(text: string, history: ChatMsg[] = messages) {
     const trimmed = text.trim();
-    if (!trimmed || chatBusy) return;
-    const next = [...history, { role: 'user' as const, content: trimmed }];
+    if (!trimmed || busy) return;
+    const next: ChatMsg[] = [...history, { role: 'user', content: trimmed }];
     setMessages(next);
-    setChatInput('');
-    setChatBusy(true);
-    setChatError('');
+    setInput('');
+    setBusy(true);
+    setError('');
     try {
       const json = await callApi('/api/ai/assistant', {
         messages: next.filter((m) => m.kind !== 'post').slice(-10),
@@ -91,21 +96,21 @@ export function AiStudio({ storeName }: { storeName: string }) {
       setProvider(typeof json.provider === 'string' ? json.provider : null);
       setMessages([...next, { role: 'assistant', content: String(json.reply ?? '') }]);
     } catch (err) {
-      setChatError(err instanceof Error ? err.message : 'Something went wrong.');
+      setError(err instanceof Error ? err.message : 'Something went wrong.');
     } finally {
-      setChatBusy(false);
+      setBusy(false);
     }
   }
 
-  async function generatePost(e?: FormEvent) {
-    e?.preventDefault();
-    const topic = chatInput.trim();
-    if (topic.length < 3 || chatBusy) return;
-    const next = [...messages, { role: 'user' as const, content: topic, kind: 'post' as const }];
+  // --- Social post ------------------------------------------------------
+  async function generatePost() {
+    const topic = input.trim();
+    if (topic.length < 3 || busy) return;
+    const next: ChatMsg[] = [...messages, { role: 'user', content: topic }];
     setMessages(next);
-    setChatInput('');
-    setChatBusy(true);
-    setChatError('');
+    setInput('');
+    setBusy(true);
+    setError('');
     try {
       const json = await callApi('/api/ai/social-post', { topic, platform });
       setProvider(typeof json.provider === 'string' ? json.provider : null);
@@ -113,10 +118,16 @@ export function AiStudio({ storeName }: { storeName: string }) {
       latestPostRef.current = draft;
       setMessages([...next, { role: 'assistant', content: draft, kind: 'post' }]);
     } catch (err) {
-      setChatError(err instanceof Error ? err.message : 'Something went wrong.');
+      setError(err instanceof Error ? err.message : 'Something went wrong.');
     } finally {
-      setChatBusy(false);
+      setBusy(false);
     }
+  }
+
+  function submit() {
+    if (busy) return;
+    if (mode === 'social') void generatePost();
+    else void sendChat(input);
   }
 
   async function copyPost() {
@@ -132,123 +143,32 @@ export function AiStudio({ storeName }: { storeName: string }) {
     }
   }
 
-  const [aiStatus, setAiStatus] = useState<{
-    imageGen: { enabled: boolean; provider: string };
-    whatsapp: { configured: boolean; hasNumber: boolean; tokenSet: boolean; phoneIdSet: boolean };
-  } | null>(null);
-
-  async function loadAiStatus() {
-    try {
-      const json = await callApi('/api/ai/status', {});
-      if (json.ok && typeof json.imageGen === 'object' && typeof json.whatsapp === 'object') {
-        setAiStatus({
-          imageGen: json.imageGen as { enabled: boolean; provider: string },
-          whatsapp: json.whatsapp as { configured: boolean; hasNumber: boolean; tokenSet: boolean; phoneIdSet: boolean },
-        });
-      } else {
-        setAiStatus(null);
-      }
-    } catch {
-      setAiStatus(null);
-    }
-  }
-
-  async function generateImage(e?: FormEvent) {
-    e?.preventDefault();
-    const prompt = imagePrompt.trim();
-    if (prompt.length < 3 || imageBusy) return;
-    setImageBusy(true);
-    setImageError('');
-    try {
-      const json = await callApi('/api/ai/image-gen', { prompt });
-      setProvider(typeof json.provider === 'string' ? json.provider : null);
-      const image = json.image as { imageUrl: string | null; alt: string } | null;
-      if (!image || !image.alt) throw new Error('Something went wrong.');
-      lastImageRef.current = { url: image.imageUrl ?? '', alt: image.alt };
-      latestImageRef.current = lastImageRef.current;
-      setMessages((prev) => [
-        ...prev,
-        { role: 'user' as const, content: prompt, kind: 'text' as const },
-        ...(image.imageUrl
-          ? [{ role: 'assistant' as const, content: image.imageUrl, kind: 'image' as const }]
-          : []),
-      ]);
-    } catch (err) {
-      setImageError(err instanceof Error ? err.message : 'Something went wrong.');
-    } finally {
-      setImageBusy(false);
-    }
-  }
-
-  async function downloadImage() {
-    const img = lastImageRef.current ?? latestImageRef.current;
-    if (!img?.url) return;
-    try {
-      const a = document.createElement('a');
-      a.href = img.url;
-      a.download = `ai-image-${Date.now()}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch {
-      // Data URIs and blob URLs may not be downloadable this way in every browser;
-      // the image is still visible in the thread in that case.
-    }
-  }
-
-  async function sendToWhatsApp() {
-    const img = lastImageRef.current ?? latestImageRef.current;
-    if (!img?.url || !img.alt) return;
-    setChatBusy(true);
-    setChatError('');
-    try {
-      const json = await callApi('/api/ai/whatsapp-send', { imageUrl: img.url, caption: img.alt });
-      setMessages((prev) => [
-        ...prev,
-        { role: 'user' as const, content: 'Send image to WhatsApp', kind: 'text' as const },
-        { role: 'assistant' as const, content: 'Image sent to your WhatsApp business number.', kind: 'text' as const },
-      ]);
-    } catch (err) {
-      setChatError(err instanceof Error ? err.message : 'Something went wrong.');
-    } finally {
-      setChatBusy(false);
-    }
+  function resetThread() {
+    setMessages([]);
+    setError('');
+    setProvider(null);
+    latestPostRef.current = '';
+    setInput('');
+    inputRef.current?.focus();
   }
 
   const empty = messages.length === 0;
-
-  // Prime the status early so the header status pill can render.
-  useEffect(() => { loadAiStatus(); }, []);
+  const canSend = mode === 'social' ? input.trim().length >= 3 : input.trim().length > 0;
 
   return (
-    <main className="ai-app">
-      {/* Header — title, provider badge, tools toggle */}
-      <header className="ai-app-top">
-        <div>
-          <h2 style={{ margin: 0, fontSize: 17 }}><IcMessageCircle className="ico-inline" aria-hidden /> AI Studio</h2>
-          <span className="muted" style={{ fontSize: 12.5 }}>
-            Smart help for {storeName} · grounded in your store, last 30 days
-          </span>
+    <main className="ai-app ai-studio">
+      <header className="ai-studio-head">
+        <div className="ai-studio-id">
+          <span className="ai-studio-glyph" aria-hidden><Sparkles size={19} /></span>
+          <div>
+            <h1 className="ai-studio-title">AI Studio</h1>
+            <p className="ai-studio-sub">Grounded in {storeName} · last 30 days</p>
+          </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {aiStatus && (
-            <span className="ai-status-pill" title="AI Studio status">
-              {aiStatus.imageGen.enabled
-                ? `${aiStatus.imageGen.provider === 'gemini' ? 'Gemini images' : 'placeholder images'}`
-                : 'image gen off (no Gemini key)'}
-              {' · '}
-              {aiStatus.whatsapp.configured
-                ? 'WhatsApp send ready'
-                : !aiStatus.whatsapp.hasNumber
-                  ? 'add WhatsApp number'
-                  : !aiStatus.whatsapp.tokenSet || !aiStatus.whatsapp.phoneIdSet
-                    ? 'WhatsApp not configured'
-                    : 'WhatsApp number set'}
-            </span>
-          )}
+        <div className="ai-studio-head-actions">
           {provider && (
             <span
-              className="ai-provider-badge"
+              className={`ai-provider-badge${provider === 'gemini' ? ' is-live' : ''}`}
               title={provider === 'gemini' ? 'Answers drafted by Gemini' : 'Basic offline drafts — add GEMINI_API_KEY to unlock full AI'}
             >
               {provider === 'gemini' ? 'Gemini' : 'Basic mode'}
@@ -256,38 +176,53 @@ export function AiStudio({ storeName }: { storeName: string }) {
           )}
           <button
             type="button"
-            className={`ai-tool-btn ${toolsOpen ? 'ai-tool-btn-open' : ''}`}
-            onClick={() => setToolsOpen((v) => !v)}
-            aria-expanded={toolsOpen}
-            title="Social post generator"
+            className="ai-studio-reset"
+            onClick={resetThread}
+            disabled={empty && !error}
+            title="Start a new conversation"
           >
-            <IcMegaphone className="ico-inline" aria-hidden /> Social posts
-          </button>
-          <button
-            type="button"
-            className={`ai-tool-btn ${imageToolOpen ? 'ai-tool-btn-open' : ''}`}
-            onClick={() => setImageToolOpen((v) => !v)}
-            aria-expanded={imageToolOpen}
-            title="AI image generator"
-          >
-            <IcImage className="ico-inline" aria-hidden /> AI images
+            <RotateCcw size={14} aria-hidden /> New chat
           </button>
         </div>
       </header>
 
-      {/* Thread — top-level scroll area, chat-app style */}
-      <div className="ai-app-thread" ref={threadRef} aria-live="polite">
+      <div className="ai-studio-mode" role="group" aria-label="AI Studio mode">
+        <button
+          type="button"
+          className={`ai-studio-mode-btn${mode === 'chat' ? ' is-active' : ''}`}
+          aria-pressed={mode === 'chat'}
+          onClick={() => switchMode('chat')}
+        >
+          <MessageCircle size={15} aria-hidden /> Chat
+        </button>
+        <button
+          type="button"
+          className={`ai-studio-mode-btn${mode === 'social' ? ' is-active' : ''}`}
+          aria-pressed={mode === 'social'}
+          onClick={() => switchMode('social')}
+        >
+          <Megaphone size={15} aria-hidden /> Social post
+        </button>
+      </div>
+
+      <div className="ai-app-thread ai-studio-thread" ref={threadRef} aria-live="polite">
         {empty && (
-          <div className="ai-app-empty">
-            <div className="ai-app-empty-icon"><IcHand className="ico-inline" aria-hidden /></div>
-            <h3>Welcome to AI Studio</h3>
+          <div className="ai-studio-empty">
+            <div className="ai-studio-empty-glyph" aria-hidden><Sparkles size={26} /></div>
+            <h2>{mode === 'social' ? 'Draft a post that sounds like you' : 'Ask anything about your store'}</h2>
             <p className="muted">
-              Ask me anything about growing your store — orders, pricing, promotions — or open{' '}
-              <strong>Social posts</strong> to draft a caption, or <strong>AI images</strong> to generate a product/store image. No key needed to start.
+              {mode === 'social'
+                ? 'Describe what you want to announce — a new arrival, a discount, a restock — and pick a platform below.'
+                : 'Orders, pricing, promotions, what to post — answers use your store and the last 30 days of activity.'}
             </p>
             <div className="ai-app-starters">
               {STARTERS.map((s) => (
-                <button key={s} type="button" className="ai-chip" onClick={() => sendChat(s)}>
+                <button
+                  key={s}
+                  type="button"
+                  className="ai-chip"
+                  onClick={() => (mode === 'social' ? setInput(s) : void sendChat(s))}
+                >
                   {s}
                 </button>
               ))}
@@ -298,134 +233,72 @@ export function AiStudio({ storeName }: { storeName: string }) {
         {messages.map((m, i) => (
           <div
             key={i}
-            className={`ai-bubble ${m.role === 'user' ? 'ai-bubble-user' : 'ai-bubble-bot'} ${m.kind === 'post' ? 'ai-bubble-post' : ''} ${m.kind === 'image' ? 'ai-bubble-image' : ''}`}
+            className={`ai-bubble ${m.role === 'user' ? 'ai-bubble-user' : 'ai-bubble-bot'} ${m.kind === 'post' ? 'ai-bubble-post' : ''}`}
           >
-            {m.kind === 'image' && m.content ? (
-              <figure style={{ margin: 0 }}>
-                <img src={m.content} alt="" style={{ maxWidth: '100%', borderRadius: 8 }} />
-                <figcaption style={{ marginTop: 6, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button type="button" className="btn btn-sm" onClick={downloadImage}>
-                    Download
-                  </button>
-                  <button type="button" className="btn btn-sm btn-whatsapp" onClick={sendToWhatsApp}>
-                    Send to WhatsApp
-                  </button>
-                </figcaption>
-              </figure>
-            ) : m.kind === 'image' ? null : (
-              m.content
-            )}
+            <div className="ai-bubble-text">{m.content}</div>
             {m.kind === 'post' && (
-              <div style={{ marginTop: 8 }}>
-                <button type="button" className="btn btn-sm" onClick={copyPost}>
-                  {copied ? 'Copied ' : 'Copy caption'}
-                </button>
-              </div>
+              <button type="button" className="ai-bubble-copy" onClick={copyPost}>
+                <Copy size={13} aria-hidden /> {copied ? 'Copied' : 'Copy caption'}
+              </button>
             )}
           </div>
         ))}
-        {chatBusy && <div className="ai-bubble ai-bubble-bot ai-bubble-typing">Thinking…</div>}
-        {chatError && <div className="alert alert-error" style={{ marginBottom: 10 }}>{chatError}</div>}
+
+        {busy && <div className="ai-bubble ai-bubble-bot ai-bubble-typing">Thinking…</div>}
+        {error && <div className="alert alert-error" style={{ marginBottom: 10 }}>{error}</div>}
       </div>
 
-      {/* Tools strip — social-post platform picker */}
-      {toolsOpen && (
-        <div className="ai-app-tools">
-          <span className="muted" style={{ fontSize: 12.5 }}>Draft a social post for …</span>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {PLATFORMS.map((p) => (
-              <button
-                key={p}
-                type="button"
-                className={`ai-chip ${platform === p ? 'ai-chip-active' : ''}`}
-                onClick={() => setPlatformSafe(p as 'whatsapp' | 'instagram' | 'facebook')}
-              >
-                {p.charAt(0).toUpperCase() + p.slice(1)}
-              </button>
-            ))}
-          </div>
-          <p className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>
-            Instagram/Facebook auto-post needs a Business/Creator account + app review. For now, copy the caption and download the image, then post manually.
-          </p>
+      {mode === 'social' && (
+        <div className="ai-studio-platforms">
+          <span className="ai-studio-platform-label">Draft for</span>
+          {PLATFORMS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={`ai-chip${platform === p.id ? ' ai-chip-active' : ''}`}
+              aria-pressed={platform === p.id}
+              onClick={() => setPlatform(p.id)}
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
       )}
 
-      {/* AI Studio status + image generator */}
-      {aiStatus && aiStatus.imageGen && (
-        <div className="ai-app-tools" style={{ marginBottom: 8 }}>
-          <span className="muted" style={{ fontSize: 11.5 }}>
-            Image gen: {aiStatus.imageGen.provider === 'gemini' ? 'Gemini' : 'placeholder'} · WhatsApp: {aiStatus.whatsapp.configured ? 'ready' : !aiStatus.whatsapp.hasNumber ? 'no number' : !aiStatus.whatsapp.tokenSet || !aiStatus.whatsapp.phoneIdSet ? 'not configured' : 'number set'}
-          </span>
-        </div>
-      )}
-      {imageToolOpen && (
-        <form
-          className="ai-app-composer"
-          onSubmit={(e) => {
-            e.preventDefault();
-            generateImage();
-          }}
-        >
-          <textarea
-            className="ai-app-input"
-            value={imagePrompt}
-            rows={1}
-            onChange={(e) => setImagePrompt(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                generateImage();
-              }
-            }}
-            placeholder="Describe the image you want, e.g. a clean product shot of beaded earrings on a neutral background"
-            maxLength={1000}
-            aria-label="Describe the image"
-          />
-          <button
-            type="submit"
-            className="btn btn-primary ai-app-send"
-            disabled={imageBusy || imagePrompt.trim().length < 3}
-          >
-            {imageBusy ? '…' : 'Generate image'}
-          </button>
-          {imageError && (
-            <div className="alert alert-error" style={{ marginTop: 8 }}>{imageError}</div>
-          )}
-        </form>
-      )}
-
-      {/* Composer — sticky at the bottom like a chat app */}
       <form
-        className="ai-app-composer"
+        className="ai-app-composer ai-studio-composer"
         onSubmit={(e) => {
           e.preventDefault();
-          if (toolsOpen) generatePost();
-          else sendChat(chatInput);
+          submit();
         }}
       >
         <textarea
-          ref={composerRef}
+          ref={inputRef}
           className="ai-app-input"
-          value={chatInput}
+          value={input}
           rows={1}
-          onChange={(e) => setChatInput(e.target.value)}
+          onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
-              if (toolsOpen) generatePost();
-              else sendChat(chatInput);
+              submit();
             }
           }}
-          placeholder={toolsOpen ? 'What is the post about? e.g. New Ankara gowns just landed' : 'Ask about orders, pricing, promotions…'}
+          placeholder={
+            mode === 'social'
+              ? 'What is the post about? e.g. New Ankara gowns just landed'
+              : 'Ask about orders, pricing, promotions…'
+          }
           maxLength={500}
-          aria-label={toolsOpen ? 'Describe the social post' : 'Ask the assistant'}
+          aria-label={mode === 'social' ? 'Describe the social post' : 'Ask the assistant'}
         />
         <button
           type="submit"
-          className="btn btn-primary ai-app-send"
-          disabled={chatBusy || (toolsOpen ? chatInput.trim().length < 3 : !chatInput.trim())}
+          className="btn btn-primary ai-app-send ai-studio-send"
+          disabled={busy || !canSend}
+          aria-label={mode === 'social' ? 'Draft post' : 'Send message'}
         >
-          {chatBusy ? '…' : toolsOpen ? 'Draft post' : 'Send'}
+          <ArrowUp size={17} aria-hidden />
         </button>
       </form>
     </main>
