@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Sparkles } from 'lucide-react';
+import { AiMark } from './AiMark';
 
 /**
  * Floating AI launcher for the seller studio and the buyer account.
@@ -18,7 +18,7 @@ export function AiFab({ href, label = 'Ask AI' }: { href: string; label?: string
 
   return (
     <Link href={href} className="ai-fab" aria-label={label} title={label}>
-      <Sparkles size={21} aria-hidden />
+      <AiMark size={30} className="ai-fab-mark" />
       <span className="ai-fab-label">AI</span>
     </Link>
   );
