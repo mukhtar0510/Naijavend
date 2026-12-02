@@ -3,14 +3,14 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Kwaravend Control — admin',
-    template: '%s · Kwaravend Control',
+    default: 'Kwaravend Admin',
+    template: '%s · Kwaravend Admin',
   },
   description: 'Kwaravend platform administration console.',
 };
 
 export const viewport: Viewport = {
-  themeColor: '#1d4ed8',
+  themeColor: '#0a1b3d',
   width: 'device-width',
   initialScale: 1,
 };

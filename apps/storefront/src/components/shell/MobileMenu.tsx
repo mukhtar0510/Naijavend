@@ -28,7 +28,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { BRAND, categoryLabel } from '@idevtenancy/shared';
+import { BRAND, STORE_CATEGORIES, categoryLabel } from '@idevtenancy/shared';
 import { CategoryIcon } from '@/lib/categories';
 import { FEATURES } from '@/lib/flags';
 import { SPRING, T } from '@/lib/motion';
@@ -44,7 +44,9 @@ const LINKS: Array<{ href: string; label: string; Icon: LucideIcon }> = [
   { href: '/faq', label: 'Help and FAQ', Icon: HelpCircle },
 ];
 
-const TRADES = ['fashion', 'beauty', 'food', 'electronics', 'home-services', 'groceries'];
+// Every trade, not a shortlist: the menu is the only category navigator on a
+// phone, so hiding 26 of them made most shops unreachable from here.
+const TRADES: readonly string[] = STORE_CATEGORIES;
 
 export function MobileMenu({
   open,

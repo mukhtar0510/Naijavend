@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { currentAdmin } from '@/lib/admin';
 import { AdminConsole } from './AdminConsole';
 
-export const metadata: Metadata = { title: 'Control' };
+export const metadata: Metadata = { title: 'Overview' };
 
 // Standalone admin console — email+password session only. No session → /signin.
 export default async function AdminHomePage() {

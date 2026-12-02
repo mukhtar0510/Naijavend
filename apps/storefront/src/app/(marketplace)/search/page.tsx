@@ -295,6 +295,8 @@ export default async function SearchPage({
           <option value="all">Everything</option>
           <option value="product">Products</option>
           <option value="service">Services</option>
+          <option value="digital">Digital downloads</option>
+          <option value="course">Courses</option>
           <option value="store">Stores</option>
         </select>
         <button className="btn btn-primary" type="submit">Search</button>

@@ -3,6 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DonutChart, TrendBars, RankBars, AreaChart } from '@/components/Charts';
 import { ThemeToggle } from './ThemeToggle';
+import { IconOrders, IconDispute, IconCard, IconShield } from './sections/icons';
+import { OrdersBoard } from './sections/OrdersBoard';
+import { DisputesBoard } from './sections/DisputesBoard';
+import { PlansBoard } from './sections/PlansBoard';
+import { VerificationBoard } from './sections/VerificationBoard';
 
 // Standalone port of the storefront AdminConsole — same sections and actions,
 // but self-contained (inline naira/toggle helpers) and store links point at the
@@ -279,8 +284,12 @@ const ICONS = {
 const SECTIONS = [
   { key: 'overview', label: 'Overview', icon: ICONS.overview, group: 'Workspace' },
   { key: 'analytics', label: 'Analytics', icon: ICONS.analytics, group: 'Workspace' },
+  { key: 'orders', label: 'Orders', icon: IconOrders, group: 'Operations' },
+  { key: 'plans', label: 'Subscriptions', icon: IconCard, group: 'Operations' },
   { key: 'accounts', label: 'Accounts', icon: ICONS.accounts, group: 'People' },
   { key: 'stores', label: 'Stores', icon: ICONS.stores, group: 'People' },
+  { key: 'verification', label: 'Verification', icon: IconShield, group: 'Trust & safety' },
+  { key: 'disputes', label: 'Disputes', icon: IconDispute, group: 'Trust & safety' },
   { key: 'moderation', label: 'Moderation', icon: ICONS.moderation, group: 'Trust & safety' },
   { key: 'discounts', label: 'Discounts', icon: ICONS.discounts, group: 'Operations' },
   { key: 'search', label: 'Global search', icon: ICONS.search, group: 'Operations' },
@@ -291,16 +300,16 @@ type SectionKey = (typeof SECTIONS)[number]['key'];
 
 type NumericMetricKey = 'users' | 'newUsers24h' | 'stores' | 'newStores7d' | 'gmvKobo' | 'paidOrders' | 'listings' | 'reviews' | 'banned';
 
-const METRIC_META: Array<{ key: NumericMetricKey; label: string; hint: string; money?: boolean; ico: string; tone: 'blue' | 'green' | 'amber' | 'red' }> = [
-  { key: 'users', label: 'Total accounts', hint: 'sellers + customers', ico: '👥', tone: 'blue' },
-  { key: 'newUsers24h', label: 'New (24h)', hint: 'signups today', ico: '✨', tone: 'green' },
-  { key: 'stores', label: 'Stores', hint: 'all storefronts', ico: '🏪', tone: 'blue' },
-  { key: 'newStores7d', label: 'New stores (7d)', hint: 'this week', ico: '🌱', tone: 'green' },
-  { key: 'gmvKobo', label: 'GMV (paid)', hint: 'all paid orders', money: true, ico: '💰', tone: 'amber' },
-  { key: 'paidOrders', label: 'Paid orders', hint: 'lifetime', ico: '🧾', tone: 'green' },
-  { key: 'listings', label: 'Listings', hint: 'products + services', ico: '📦', tone: 'blue' },
-  { key: 'reviews', label: 'Reviews', hint: 'all ratings', ico: '⭐', tone: 'amber' },
-  { key: 'banned', label: 'Banned', hint: 'active bans', ico: '🚫', tone: 'red' },
+const METRIC_META: Array<{ key: NumericMetricKey; label: string; hint: string; money?: boolean; tone: 'blue' | 'green' | 'amber' | 'red' }> = [
+  { key: 'users', label: 'Total accounts', hint: 'sellers + customers', tone: 'blue' },
+  { key: 'newUsers24h', label: 'New (24h)', hint: 'signups today', tone: 'green' },
+  { key: 'stores', label: 'Stores', hint: 'all storefronts', tone: 'blue' },
+  { key: 'newStores7d', label: 'New stores (7d)', hint: 'this week', tone: 'green' },
+  { key: 'gmvKobo', label: 'GMV (paid)', hint: 'all paid orders', money: true, tone: 'amber' },
+  { key: 'paidOrders', label: 'Paid orders', hint: 'lifetime', tone: 'green' },
+  { key: 'listings', label: 'Listings', hint: 'products + services', tone: 'blue' },
+  { key: 'reviews', label: 'Reviews', hint: 'all ratings', tone: 'amber' },
+  { key: 'banned', label: 'Banned', hint: 'active bans', tone: 'red' },
 ];
 
 function formatNaira(kobo: number): string {
@@ -609,9 +618,9 @@ export function AdminConsole({ adminEmail }: { adminEmail: string }) {
           >
             {navOpen ? <ICONS.close /> : <ICONS.menu />}
           </button>
-          <span className="admin-topbar-logo">Naija<span>vend</span></span>
+          <span className="admin-topbar-logo">Kwara<span>vend</span></span>
           <span className="admin-topbar-divider" aria-hidden />
-          <span className="admin-topbar-title">Control</span>
+          <span className="admin-topbar-title">Admin</span>
           <span className="admin-topbar-crumb" aria-hidden>
             <i>/</i>
             {current.label}
@@ -649,7 +658,7 @@ export function AdminConsole({ adminEmail }: { adminEmail: string }) {
         {/* ---------------- Sidebar: grouped section switcher ---------------- */}
         <aside className="admin-sidebar">
           <div className="admin-workspace">
-            <span className="admin-workspace-avatar" aria-hidden>NV</span>
+            <span className="admin-workspace-avatar" aria-hidden>KV</span>
             <div>
               <strong>Kwaravend</strong>
               <span>Platform workspace</span>
@@ -1489,6 +1498,14 @@ export function AdminConsole({ adminEmail }: { adminEmail: string }) {
               {!searchBusy && searchQ.trim().length >= 2 && searchResults.length === 0 && <p className="muted">No matches.</p>}
             </section>
           )}
+
+          {section === 'orders' && <OrdersBoard />}
+
+          {section === 'plans' && <PlansBoard />}
+
+          {section === 'verification' && <VerificationBoard marketUrl={MARKETPLACE_URL} />}
+
+          {section === 'disputes' && <DisputesBoard />}
 
           {section === 'audit' && (
             <section className="admin-audit" aria-label="Audit log">

@@ -7,7 +7,7 @@ import { supabaseAnon } from '@/lib/supabase';
 import { LISTED_EXAMPLE_VALUES } from '@/lib/flags';
 
 export type FeedSort = 'new' | 'price-asc' | 'price-desc';
-export type FeedType = 'all' | 'product' | 'service';
+export type FeedType = 'all' | 'product' | 'service' | 'digital' | 'course';
 
 export interface FeedItem {
   id: string;

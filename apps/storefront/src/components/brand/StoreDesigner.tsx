@@ -12,6 +12,8 @@ import { useMemo, useState } from 'react';
 import { Check, Loader2, Sparkles, Wand2 } from 'lucide-react';
 import {
   STORE_TEMPLATES,
+  STORE_CATEGORIES,
+  STORE_CATEGORY_LABELS,
   STARTER_TEMPLATE_COUNT,
   BUSINESS_TEMPLATE_COUNT,
   PLUS_TEMPLATES,
@@ -93,16 +95,12 @@ export const PRESETS: Array<{ label: string; theme: ThemeState; note: string }> 
   },
 ];
 
-export const CATEGORY_OPTIONS = [
-  { value: 'general', label: 'General store' },
-  { value: 'fashion', label: 'Fashion & tailoring' },
-  { value: 'beauty', label: 'Beauty & hair' },
-  { value: 'food', label: 'Food & catering' },
-  { value: 'groceries', label: 'Groceries' },
-  { value: 'electronics', label: 'Electronics' },
-  { value: 'crafts', label: 'Crafts & décor' },
-  { value: 'home-services', label: 'Home services' },
-] as const;
+// Every trade the platform supports — the same list buyers browse, so a seller
+// can never pick a category the marketplace has no page for.
+export const CATEGORY_OPTIONS = STORE_CATEGORIES.map((c) => ({
+  value: c,
+  label: STORE_CATEGORY_LABELS[c] ?? c,
+}));
 
 export interface AiStyleResult {
   accent_color: string;

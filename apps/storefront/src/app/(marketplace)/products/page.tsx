@@ -23,6 +23,8 @@ const TYPES: Array<{ value: FeedType; label: string }> = [
   { value: 'all', label: 'All types' },
   { value: 'product', label: 'Products' },
   { value: 'service', label: 'Services' },
+  { value: 'digital', label: 'Digital downloads' },
+  { value: 'course', label: 'Courses' },
 ];
 
 export default async function ProductsPage({
