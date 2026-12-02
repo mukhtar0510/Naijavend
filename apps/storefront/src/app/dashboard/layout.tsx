@@ -20,6 +20,7 @@ const NAV = [
   { href: '/dashboard/kwaravend-rider', label: 'Kwaravend rider (soon)' },
   { href: '/dashboard/bookings', label: 'Bookings' },
   { href: '/dashboard/customers', label: 'Customers' },
+  { href: '/dashboard/marketing', label: 'Marketing' },
   { href: '/dashboard/staff', label: 'Staff' },
   { href: '/dashboard/chat', label: 'Chat' },
   { href: '/dashboard/ai', label: 'AI Studio' },
