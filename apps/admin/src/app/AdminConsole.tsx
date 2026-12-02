@@ -8,6 +8,7 @@ import { OrdersBoard } from './sections/OrdersBoard';
 import { DisputesBoard } from './sections/DisputesBoard';
 import { PlansBoard } from './sections/PlansBoard';
 import { VerificationBoard } from './sections/VerificationBoard';
+import { ComplaintsBoard } from './sections/ComplaintsBoard';
 
 // Standalone port of the storefront AdminConsole — same sections and actions,
 // but self-contained (inline naira/toggle helpers) and store links point at the
@@ -290,6 +291,7 @@ const SECTIONS = [
   { key: 'stores', label: 'Stores', icon: ICONS.stores, group: 'People' },
   { key: 'verification', label: 'Verification', icon: IconShield, group: 'Trust & safety' },
   { key: 'disputes', label: 'Disputes', icon: IconDispute, group: 'Trust & safety' },
+  { key: 'complaints', label: 'Complaints', icon: IconDispute, group: 'Trust & safety' },
   { key: 'moderation', label: 'Moderation', icon: ICONS.moderation, group: 'Trust & safety' },
   { key: 'discounts', label: 'Discounts', icon: ICONS.discounts, group: 'Operations' },
   { key: 'search', label: 'Global search', icon: ICONS.search, group: 'Operations' },
@@ -1500,6 +1502,7 @@ export function AdminConsole({ adminEmail }: { adminEmail: string }) {
           )}
 
           {section === 'orders' && <OrdersBoard />}
+          {section === 'complaints' && <ComplaintsBoard />}
 
           {section === 'plans' && <PlansBoard />}
 

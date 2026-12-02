@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Package, Search, Filter, Clock, CheckCircle2, AlertTriangle, XCircle, Receipt } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -23,11 +23,11 @@ type Order = {
 };
 
 const STATUS_TABS = [
-  { key: 'all', label: 'All' },
-  { key: 'pending', label: 'Pending' },
-  { key: 'paid', label: 'Paid' },
-  { key: 'fulfilled', label: 'Fulfilled' },
-  { key: 'cancelled', label: 'Cancelled' },
+  { key: 'all', label: 'All', color: 'slate' },
+  { key: 'pending', label: 'Pending', color: 'amber' },
+  { key: 'paid', label: 'Paid', color: 'emerald' },
+  { key: 'fulfilled', label: 'Fulfilled', color: 'emerald' },
+  { key: 'cancelled', label: 'Cancelled', color: 'red' },
 ];
 
 const TONE: Record<string, BadgeProps['variant']> = {
@@ -42,6 +42,17 @@ const money = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG', { max
 
 function when(iso: string) {
   return new Date(iso).toLocaleString('en-NG', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function statusIcon(status: string) {
+  switch (status) {
+    case 'paid': return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />;
+    case 'fulfilled': return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />;
+    case 'pending': return <Clock className="h-3.5 w-3.5 text-amber-500" />;
+    case 'cancelled': return <XCircle className="h-3.5 w-3.5 text-red-500" />;
+    case 'refunded': return <AlertTriangle className="h-3.5 w-3.5 text-slate-400" />;
+    default: return <Clock className="h-3.5 w-3.5 text-slate-400" />;
+  }
 }
 
 export function OrdersBoard() {
@@ -76,15 +87,20 @@ export function OrdersBoard() {
     return () => clearTimeout(t);
   }, [load, q]);
 
+  // Summary metrics
+  const totalGmv = orders.reduce((sum, o) => sum + (o.total_kobo || 0), 0);
+  const paidCount = orders.filter(o => o.status === 'paid' || o.status === 'fulfilled').length;
+  const pendingCount = orders.filter(o => o.status === 'pending').length;
+
   return (
-    <section aria-label="Platform orders">
-      <div className="admin-section-head">
+    <section aria-label="Platform orders" className="space-y-6">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-4">
         <div>
           <span className="admin-eyebrow">Operations</span>
-          <h2>Orders</h2>
-          <p className="admin-section-sub">
-            Every order across the marketplace, newest first. Totals are what the buyer was charged, delivery fee and
-            discount included.
+          <h2 className="text-2xl font-bold tracking-tight mt-1">Orders</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Every order across the marketplace, newest first. Totals include delivery fee and discount.
           </p>
         </div>
         <Button variant="outline" size="icon" onClick={() => void load()} aria-label="Refresh orders" title="Refresh">
@@ -92,54 +108,98 @@ export function OrdersBoard() {
         </Button>
       </div>
 
-      <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
-        <Tabs value={status} onValueChange={setStatus}>
-          <TabsList>
+      {/* Summary stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="rounded-xl border border-border/40 bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-800 p-4">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium mb-1">
+            <Receipt className="h-3.5 w-3.5" />
+            Total Orders
+          </div>
+          <div className="text-2xl font-bold">{count.toLocaleString()}</div>
+        </div>
+        <div className="rounded-xl border border-border/40 bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/30 dark:to-slate-800 p-4">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium mb-1">
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+            Paid
+          </div>
+          <div className="text-2xl font-bold text-emerald-600">{paidCount.toLocaleString()}</div>
+        </div>
+        <div className="rounded-xl border border-border/40 bg-gradient-to-br from-amber-50 to-white dark:from-amber-950/30 dark:to-slate-800 p-4">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium mb-1">
+            <Clock className="h-3.5 w-3.5 text-amber-500" />
+            Pending
+          </div>
+          <div className="text-2xl font-bold text-amber-600">{pendingCount.toLocaleString()}</div>
+        </div>
+        <div className="rounded-xl border border-border/40 bg-gradient-to-br from-blue-50 to-white dark:from-blue-950/30 dark:to-slate-800 p-4">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium mb-1">
+            <Package className="h-3.5 w-3.5 text-blue-500" />
+            GMV (shown)
+          </div>
+          <div className="text-2xl font-bold text-blue-600">{money(totalGmv)}</div>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Tabs value={status} onValueChange={setStatus} className="w-auto">
+          <TabsList className="bg-muted/50">
             {STATUS_TABS.map((t) => (
-              <TabsTrigger key={t.key} value={t.key}>
+              <TabsTrigger key={t.key} value={t.key} className="text-xs font-medium">
                 {t.label}
               </TabsTrigger>
             ))}
           </TabsList>
         </Tabs>
-        <Input
-          type="search"
-          className="h-8 max-w-[300px] flex-1 basis-[220px]"
-          placeholder="Order code, phone or name"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          aria-label="Search orders"
-        />
-        <span className="ml-auto text-[11.5px] font-bold text-muted-foreground">{count.toLocaleString()} shown</span>
+        <div className="relative flex-1 min-w-[200px] max-w-[320px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            type="search"
+            className="h-9 pl-9"
+            placeholder="Order code, phone or name"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label="Search orders"
+          />
+        </div>
+        <span className="ml-auto text-xs font-medium text-muted-foreground">{count.toLocaleString()} shown</span>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
 
       {loading && orders.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-muted-foreground">Loading orders…</Card>
+        <Card className="p-12 text-center text-sm text-muted-foreground">
+          <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 opacity-50" />
+          Loading orders…
+        </Card>
       ) : orders.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-muted-foreground">No orders match that filter yet.</Card>
+        <Card className="p-12 text-center text-sm text-muted-foreground">
+          <Package className="h-8 w-8 mx-auto mb-2 opacity-40" />
+          No orders match that filter yet.
+        </Card>
       ) : (
         <Card className="overflow-hidden p-0">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead>Order</TableHead>
+                <TableHead className="w-[120px]">Order</TableHead>
                 <TableHead>Store</TableHead>
                 <TableHead>Buyer</TableHead>
-                <TableHead>Items</TableHead>
+                <TableHead className="max-w-[200px]">Items</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Placed</TableHead>
+                <TableHead className="w-[140px]">Placed</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {orders.map((o) => (
                 <TableRow key={o.id}>
-                  <TableCell className="font-mono text-xs">{o.order_code ?? o.id.slice(0, 8)}</TableCell>
+                  <TableCell className="font-mono text-xs font-medium">
+                    {o.order_code ?? o.id.slice(0, 8)}
+                  </TableCell>
                   <TableCell>
                     <a
-                      className="font-semibold hover:text-primary"
+                      className="font-semibold text-primary hover:underline"
                       href={`${process.env.NEXT_PUBLIC_MARKETPLACE_URL || 'https://kwaravend.ng'}/s/${o.stores?.slug ?? ''}`}
                       target="_blank"
                       rel="noreferrer"
@@ -148,27 +208,30 @@ export function OrdersBoard() {
                     </a>
                   </TableCell>
                   <TableCell>
-                    <span className="block font-semibold">{o.customer_name}</span>
-                    <span className="block font-mono text-[11.5px] text-muted-foreground">{o.customer_phone}</span>
+                    <span className="block font-semibold text-sm">{o.customer_name}</span>
+                    <span className="block font-mono text-xs text-muted-foreground">{o.customer_phone}</span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="max-w-[200px]">
                     {o.items.slice(0, 2).map((i, idx) => (
-                      <span key={idx} className="block text-[11.5px] text-muted-foreground">
+                      <span key={idx} className="block text-xs text-muted-foreground">
                         {i.quantity}× {i.title}
                       </span>
                     ))}
                     {o.items.length > 2 && (
-                      <span className="block text-[11.5px] text-muted-foreground">+{o.items.length - 2} more</span>
+                      <span className="block text-xs text-muted-foreground">+{o.items.length - 2} more</span>
                     )}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right font-mono">{money(o.total_kobo)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right font-mono font-semibold">{money(o.total_kobo)}</TableCell>
                   <TableCell>
-                    <Badge variant={TONE[o.status] ?? 'secondary'}>{o.status}</Badge>
+                    <div className="flex items-center gap-1.5">
+                      {statusIcon(o.status)}
+                      <Badge variant={TONE[o.status] ?? 'secondary'}>{o.status}</Badge>
+                    </div>
                     {o.payment_status && o.payment_status !== o.status && (
-                      <span className="mt-1 block text-[11.5px] text-muted-foreground">{o.payment_status}</span>
+                      <span className="mt-1 block text-xs text-muted-foreground">{o.payment_status}</span>
                     )}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-[11.5px] text-muted-foreground">{when(o.created_at)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{when(o.created_at)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -177,7 +240,7 @@ export function OrdersBoard() {
       )}
 
       {count > orders.length && (
-        <p className="mt-3 text-[11.5px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground text-center">
           Showing the latest {orders.length} of {count.toLocaleString()} matching orders.
         </p>
       )}
