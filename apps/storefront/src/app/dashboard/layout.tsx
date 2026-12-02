@@ -6,7 +6,6 @@ import { StaffGuard } from './StaffGuard';
 import { DashNav } from './DashNav';
 import { DashMobileNav } from './DashMobileNav';
 import { ThemeToggleCompact } from '@/components/ThemeToggleCompact';
-import { AiFab } from '@/components/AiFab';
 
 const NAV = [
   { href: '/dashboard', label: 'Overview' },
@@ -118,7 +117,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </div>
       </aside>
       <div className="dash-main">{children}</div>
-      <AiFab href="/dashboard/ai" label="Open AI Studio" />
     </div>
   );
 }

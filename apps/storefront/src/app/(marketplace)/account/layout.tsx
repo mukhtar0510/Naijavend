@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { getCustomerUser, getCustomerClient } from '@/lib/auth';
 import { AccountNav } from './AccountNav';
 import { HeaderBack } from '@/components/HeaderBack';
-import { AiFab } from '@/components/AiFab';
 
 const NAV = [
   { href: '/account', label: 'Orders' },
@@ -67,7 +66,6 @@ export default async function AccountLayout({ children }: { children: React.Reac
         </div>
       </header>
       {children}
-      <AiFab href="/account/ai" label="Ask Kwaravend AI" />
     </div>
   );
 }

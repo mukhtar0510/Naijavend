@@ -1684,6 +1684,14 @@
   .ai-fab-label { display: none; }
   .kv-has-bottomnav .ai-fab { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
 }
+/* The install prompt shares the bottom-right corner, so lift it clear of the
+   launcher wherever the launcher is present. */
+body:has(.ai-fab) .pwa-install-btn {
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 640px) {
+  body:has(.ai-fab) .pwa-install-btn { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+}
 
 /* ---------- Dashboard header back control ---------- */
 .header-back {

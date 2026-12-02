@@ -22,6 +22,7 @@ import '../styles/depth.css';
 import { BRAND } from '@idevtenancy/shared';
 import { PwaRegister } from '@/components/PwaRegister';
 import { LanguageDock } from '@/components/LanguageDock';
+import { AiFab } from '@/components/AiFab';
 import { MotionProvider } from '@/components/motion/MotionProvider';
 
 export const metadata: Metadata = {
@@ -111,6 +112,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PwaRegister />
         {/* Language + interface translation (EN / Pidgin / Yoruba). */}
         <LanguageDock />
+        {/* Assistant launcher for the whole site: AI Studio for sellers, the
+            buyer assistant for everyone else. Hides itself on assistant and
+            staff-only screens. */}
+        <AiFab />
       </body>
     </html>
   );
