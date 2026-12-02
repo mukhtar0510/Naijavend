@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { Bike, LifeBuoy, PackageCheck, Palette, Truck } from 'lucide-react';
+import { Bike, LifeBuoy, PackageCheck, Palette, Truck, Wallet } from 'lucide-react';
 
 // Lucide icons adapted to the nav's simple { size } icon type.
 const IconTruck = ({ size = 17 }: { size?: number }) => <Truck size={size} aria-hidden />;
@@ -9,6 +9,7 @@ const IconBike = ({ size = 17 }: { size?: number }) => <Bike size={size} aria-hi
 const IconHelp = ({ size = 17 }: { size?: number }) => <LifeBuoy size={size} aria-hidden />;
 const IconParcel = ({ size = 17 }: { size?: number }) => <PackageCheck size={size} aria-hidden />;
 const IconPalette = ({ size = 17 }: { size?: number }) => <Palette size={size} aria-hidden />;
+const IconWallet = ({ size = 17 }: { size?: number }) => <Wallet size={size} aria-hidden />;
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -24,6 +25,7 @@ const ICONS: Record<string, ComponentType<{ size?: number }>> = {
   '/dashboard/listings': IconTag,
   '/dashboard/design': IconPalette,
   '/dashboard/orders': IconBox,
+  '/dashboard/expenses': IconWallet,
   '/dashboard/dispatch': IconTruck,
   '/dashboard/riders': IconBike,
   '/dashboard/kwaravend-rider': IconParcel,

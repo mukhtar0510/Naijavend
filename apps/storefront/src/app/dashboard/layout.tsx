@@ -14,6 +14,7 @@ const NAV = [
   { href: '/dashboard/listings', label: 'Listings' },
   { href: '/dashboard/design', label: 'Look & feel' },
   { href: '/dashboard/orders', label: 'Orders' },
+  { href: '/dashboard/expenses', label: 'Expenses' },
   { href: '/dashboard/dispatch', label: 'Dispatch' },
   { href: '/dashboard/riders', label: 'Riders' },
   { href: '/dashboard/kwaravend-rider', label: 'Kwaravend rider (soon)' },

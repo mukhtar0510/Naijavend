@@ -23,6 +23,12 @@ export function ListingEditor({ storeId, listing }: { storeId: string; listing?:
   const [price, setPrice] = useState(koboToInput(listing?.price_kobo ?? null));
   const [compareAt, setCompareAt] = useState(koboToInput(listing?.compare_at_kobo ?? null));
   const [stock, setStock] = useState(countToInput(listing?.stock));
+  const [wsQty, setWsQty] = useState(
+    countToInput((listing as unknown as { wholesale_min_qty?: number | null })?.wholesale_min_qty ?? null),
+  );
+  const [wsPrice, setWsPrice] = useState(
+    koboToInput((listing as unknown as { wholesale_price_kobo?: number | null })?.wholesale_price_kobo ?? null),
+  );
   const [description, setDescription] = useState(listing?.description ?? '');
   const [aiDescription, setAiDescription] = useState(listing?.ai_generated_description ?? false);
   const [tags, setTags] = useState<string[]>((listing as unknown as { tags?: string[] })?.tags ?? []);
@@ -290,6 +296,9 @@ export function ListingEditor({ storeId, listing }: { storeId: string; listing?:
             priceKobo,
             compareAtKobo: compareKobo,
             stock: stockCount,
+            wholesaleMinQty: type === 'product' && wsQty.trim() ? Number(wsQty) : null,
+            wholesalePriceKobo:
+              type === 'product' && wsPrice.trim() ? Math.round((Number(wsPrice) || 0) * 100) : null,
             description,
             aiDescription,
             imageUrls,
@@ -315,6 +324,8 @@ export function ListingEditor({ storeId, listing }: { storeId: string; listing?:
           priceKobo,
           compareAtKobo: compareKobo,
           stock: stockCount,
+          wholesaleMinQty: type === 'product' && wsQty.trim() ? Number(wsQty) : null,
+          wholesalePriceKobo: type === 'product' && wsPrice.trim() ? Math.round((Number(wsPrice) || 0) * 100) : null,
           description,
           aiDescription,
           isBookable: type === 'service',
@@ -396,6 +407,28 @@ export function ListingEditor({ storeId, listing }: { storeId: string; listing?:
                 ? '0 = shown as Sold out until you restock.'
                 : 'Shown as a Low stock warning at 3 or fewer. Leave empty for unlimited.'}
             </p>
+          </div>
+          <div className="field" style={{ background: 'var(--elevated-2)', padding: 12, borderRadius: 10 }}>
+            <strong>Wholesale (optional)</strong>
+            <p className="hint" style={{ margin: '4px 0 8px' }}>
+              A bulk price per unit for buyers ordering at least the minimum quantity — shops, resellers and offices.
+              Leave both empty to sell at retail only.
+            </p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <div className="field" style={{ flex: '1 1 140px' }}>
+                <label htmlFor={editing ? `lwsq-${listing!.id}` : 'lwsq'}>Minimum units</label>
+                <input id={editing ? `lwsq-${listing!.id}` : 'lwsq'} type="number" min={2} step={1} value={wsQty} onChange={(e) => setWsQty(e.target.value)} placeholder="10" />
+              </div>
+              <div className="field" style={{ flex: '1 1 140px' }}>
+                <label htmlFor={editing ? `lwsp-${listing!.id}` : 'lwsp'}>Bulk price (₦ each)</label>
+                <input id={editing ? `lwsp-${listing!.id}` : 'lwsp'} type="number" min={0} step="0.01" value={wsPrice} onChange={(e) => setWsPrice(e.target.value)} placeholder="12000" />
+              </div>
+            </div>
+            {wsQty.trim() && wsPrice.trim() && (
+              <p className="hint" style={{ margin: '6px 0 0' }}>
+                Buyers ordering {Math.max(2, Math.round(Number(wsQty) || 2))}+ pay ₦{(Number(wsPrice) || 0).toLocaleString('en-NG')} each.
+              </p>
+            )}
           </div>
         </>
       )}

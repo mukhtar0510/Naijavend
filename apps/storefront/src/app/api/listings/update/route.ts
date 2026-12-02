@@ -54,6 +54,19 @@ export async function POST(req: NextRequest) {
   const compareKobo = compareRaw == null ? null : Math.round(Number(compareRaw));
   const stockRaw = toOptionalNumber(b.stock);
   const stock = stockRaw == null ? null : Math.round(Number(stockRaw));
+  const wsQtyRaw = toOptionalNumber(b.wholesaleMinQty);
+  const wsPriceRaw = toOptionalNumber(b.wholesalePriceKobo);
+  const wholesaleMinQty = wsQtyRaw == null ? null : Math.round(Number(wsQtyRaw));
+  const wholesalePriceKobo = wsPriceRaw == null ? null : Math.round(Number(wsPriceRaw));
+  if ((wholesaleMinQty == null) !== (wholesalePriceKobo == null)) {
+    return apiError(422, 'invalid_wholesale', 'Set both the wholesale minimum quantity and its price.');
+  }
+  if (wholesaleMinQty != null && (!Number.isFinite(wholesaleMinQty) || wholesaleMinQty < 2 || wholesaleMinQty > 100000)) {
+    return apiError(422, 'invalid_wholesale_qty', 'Wholesale starts at 2 units or more.');
+  }
+  if (wholesalePriceKobo != null && (!Number.isFinite(wholesalePriceKobo) || wholesalePriceKobo <= 0)) {
+    return apiError(422, 'invalid_wholesale_price', 'Enter the wholesale price per unit.');
+  }
 
   if (title.length < 2) return apiError(422, 'invalid_title', 'Give the listing a title.');
   if (priceKobo === null) return apiError(422, 'invalid_price', 'Enter a valid price.');
@@ -100,6 +113,8 @@ export async function POST(req: NextRequest) {
         price_kobo: priceKobo,
         compare_at_kobo: isProduct ? compareKobo : null,
         stock: isProduct ? stock : null,
+        wholesale_min_qty: isProduct ? wholesaleMinQty : null,
+        wholesale_price_kobo: isProduct ? wholesalePriceKobo : null,
         ai_generated_description: b.aiDescription === true,
         image_urls: imageUrls,
         ...videoPatch,
@@ -124,6 +139,8 @@ export async function POST(req: NextRequest) {
           price_kobo: priceKobo,
           compare_at_kobo: isProduct ? compareKobo : null,
           stock: isProduct ? stock : null,
+          wholesale_min_qty: isProduct ? wholesaleMinQty : null,
+          wholesale_price_kobo: isProduct ? wholesalePriceKobo : null,
           ai_generated_description: b.aiDescription === true,
           image_urls: imageUrls,
           ...videoPatch,

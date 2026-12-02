@@ -151,6 +151,9 @@ export default async function ListingDetailPage({ params }: { params: { slug: st
   const isService = listing.type === 'service';
   const isDigital = listing.type === 'digital';
   const isCourse = listing.type === 'course';
+  const wholesale = listing as unknown as { wholesale_min_qty?: number | null; wholesale_price_kobo?: number | null };
+  const hasWholesale = wholesale.wholesale_min_qty != null && wholesale.wholesale_price_kobo != null;
+  const bulkUnitKobo = hasWholesale ? wholesale.wholesale_price_kobo! : 0;
   // Table of contents, grouped by section in the order the view returned.
   const courseSections = curriculum.reduce<Array<{ id: string; title: string; lessons: CurriculumRow[] }>>((acc, row) => {
     let section = acc.find((s) => s.id === row.section_id);
@@ -216,6 +219,13 @@ export default async function ListingDetailPage({ params }: { params: { slug: st
                 {onSale && <span className="listing-compare">{formatNaira(listing.compare_at_kobo as number)}</span>}
                 {onSale && <span className="product-badge badge-sale">Sale · {pctOff}% off</span>}
               </div>
+              {hasWholesale && (
+                <p style={{ margin: '0 0 10px' }}>
+                  <span className="badge badge-gold">
+                    Wholesale: {formatNaira(bulkUnitKobo)} each from {wholesale.wholesale_min_qty} units
+                  </span>
+                </p>
+              )}
               {!isService && (soldOut || lowStock) && (
                 <p style={{ margin: '0 0 10px' }}>
                   <span className={`product-badge ${soldOut ? 'badge-soldout' : 'badge-lowstock'}`}>
