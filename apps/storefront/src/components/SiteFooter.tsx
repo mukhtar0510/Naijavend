@@ -49,6 +49,7 @@ export function SiteFooter() {
           </nav>
           <nav className="footer-col" aria-label="Legal and help">
             <h4>Help &amp; legal</h4>
+            <Link href="/support">Report a problem</Link>
             <Link href="/faq">FAQ</Link>
             <Link href="/legal/privacy">Privacy policy</Link>
             <Link href="/legal/terms">User agreement</Link>

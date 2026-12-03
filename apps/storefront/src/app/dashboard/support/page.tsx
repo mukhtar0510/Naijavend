@@ -39,7 +39,8 @@ export default async function SupportPage() {
       <h1>Support</h1>
       <p className="dash-sub">
         Ask the Kwaravend team anything about your store, orders, plan or payments. Replies appear here
-        {priority ? '.' : `, usually within one working day.`}
+        {priority ? '.' : `, usually within one working day.`}{' '}
+        <a href="/support" style={{ fontWeight: 600 }}>Report a site bug or general complaint</a>.
       </p>
       {priority ? (
         <div className="alert alert-success" style={{ marginTop: 12 }}>

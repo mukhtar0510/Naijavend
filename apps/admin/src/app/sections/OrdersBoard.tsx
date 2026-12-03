@@ -1,13 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Package, Search, Filter, Clock, CheckCircle2, AlertTriangle, XCircle, Receipt } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge, type BadgeProps } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { RefreshCw } from 'lucide-react';
 
 type Order = {
   id: string;
@@ -23,36 +17,17 @@ type Order = {
 };
 
 const STATUS_TABS = [
-  { key: 'all', label: 'All', color: 'slate' },
-  { key: 'pending', label: 'Pending', color: 'amber' },
-  { key: 'paid', label: 'Paid', color: 'emerald' },
-  { key: 'fulfilled', label: 'Fulfilled', color: 'emerald' },
-  { key: 'cancelled', label: 'Cancelled', color: 'red' },
+  { key: 'all', label: 'All' },
+  { key: 'pending', label: 'Pending' },
+  { key: 'paid', label: 'Paid' },
+  { key: 'fulfilled', label: 'Fulfilled' },
+  { key: 'cancelled', label: 'Cancelled' },
 ];
-
-const TONE: Record<string, BadgeProps['variant']> = {
-  paid: 'success',
-  fulfilled: 'success',
-  pending: 'warning',
-  cancelled: 'danger',
-  refunded: 'secondary',
-};
 
 const money = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
 
 function when(iso: string) {
   return new Date(iso).toLocaleString('en-NG', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-}
-
-function statusIcon(status: string) {
-  switch (status) {
-    case 'paid': return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />;
-    case 'fulfilled': return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />;
-    case 'pending': return <Clock className="h-3.5 w-3.5 text-amber-500" />;
-    case 'cancelled': return <XCircle className="h-3.5 w-3.5 text-red-500" />;
-    case 'refunded': return <AlertTriangle className="h-3.5 w-3.5 text-slate-400" />;
-    default: return <Clock className="h-3.5 w-3.5 text-slate-400" />;
-  }
 }
 
 export function OrdersBoard() {
@@ -87,160 +62,160 @@ export function OrdersBoard() {
     return () => clearTimeout(t);
   }, [load, q]);
 
-  // Summary metrics
   const totalGmv = orders.reduce((sum, o) => sum + (o.total_kobo || 0), 0);
-  const paidCount = orders.filter(o => o.status === 'paid' || o.status === 'fulfilled').length;
-  const pendingCount = orders.filter(o => o.status === 'pending').length;
+  const paidCount = orders.filter((o) => o.status === 'paid' || o.status === 'fulfilled').length;
+  const pendingCount = orders.filter((o) => o.status === 'pending').length;
 
   return (
-    <section aria-label="Platform orders" className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
+    <section aria-label="Platform orders">
+      <div className="admin-section-head">
         <div>
           <span className="admin-eyebrow">Operations</span>
-          <h2 className="text-2xl font-bold tracking-tight mt-1">Orders</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Every order across the marketplace, newest first. Totals include delivery fee and discount.
+          <h2>Orders</h2>
+          <p className="admin-section-sub">
+            Every order across the marketplace, newest first. Totals include the delivery fee and discount.
           </p>
         </div>
-        <Button variant="outline" size="icon" onClick={() => void load()} aria-label="Refresh orders" title="Refresh">
-          <RefreshCw className="h-4 w-4" />
-        </Button>
+        <button
+          type="button"
+          className="admin-icon-btn"
+          onClick={() => void load()}
+          aria-label="Refresh orders"
+          title="Refresh"
+        >
+          <RefreshCw size={17} />
+        </button>
       </div>
 
-      {/* Summary stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-border/40 bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-800 p-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium mb-1">
-            <Receipt className="h-3.5 w-3.5" />
-            Total Orders
-          </div>
-          <div className="text-2xl font-bold">{count.toLocaleString()}</div>
+      <div className="kv-stats">
+        <div className="kv-stat">
+          <span>Total orders</span>
+          <strong>{count.toLocaleString()}</strong>
+          <em>matching this view</em>
         </div>
-        <div className="rounded-xl border border-border/40 bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/30 dark:to-slate-800 p-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium mb-1">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-            Paid
-          </div>
-          <div className="text-2xl font-bold text-emerald-600">{paidCount.toLocaleString()}</div>
+        <div className="kv-stat is-paid">
+          <span>Paid</span>
+          <strong>{paidCount.toLocaleString()}</strong>
+          <em>paid or fulfilled</em>
         </div>
-        <div className="rounded-xl border border-border/40 bg-gradient-to-br from-amber-50 to-white dark:from-amber-950/30 dark:to-slate-800 p-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium mb-1">
-            <Clock className="h-3.5 w-3.5 text-amber-500" />
-            Pending
-          </div>
-          <div className="text-2xl font-bold text-amber-600">{pendingCount.toLocaleString()}</div>
+        <div className="kv-stat">
+          <span>Pending</span>
+          <strong>{pendingCount.toLocaleString()}</strong>
+          <em>awaiting payment</em>
         </div>
-        <div className="rounded-xl border border-border/40 bg-gradient-to-br from-blue-50 to-white dark:from-blue-950/30 dark:to-slate-800 p-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium mb-1">
-            <Package className="h-3.5 w-3.5 text-blue-500" />
-            GMV (shown)
-          </div>
-          <div className="text-2xl font-bold text-blue-600">{money(totalGmv)}</div>
+        <div className="kv-stat">
+          <span>GMV shown</span>
+          <strong>{money(totalGmv)}</strong>
+          <em>these {orders.length} rows</em>
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Tabs value={status} onValueChange={setStatus} className="w-auto">
-          <TabsList className="bg-muted/50">
-            {STATUS_TABS.map((t) => (
-              <TabsTrigger key={t.key} value={t.key} className="text-xs font-medium">
-                {t.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <div className="relative flex-1 min-w-[200px] max-w-[320px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            type="search"
-            className="h-9 pl-9"
-            placeholder="Order code, phone or name"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            aria-label="Search orders"
-          />
+      <div className="kv-toolbar" style={{ marginTop: 16 }}>
+        <div className="kv-tabs" role="tablist" aria-label="Order status">
+          {STATUS_TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={status === t.key}
+              className={`kv-tab${status === t.key ? ' is-on' : ''}`}
+              onClick={() => setStatus(t.key)}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-        <span className="ml-auto text-xs font-medium text-muted-foreground">{count.toLocaleString()} shown</span>
+        <input
+          type="search"
+          className="kv-search"
+          placeholder="Order code, phone or name"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Search orders"
+        />
+        <span className="kv-count">{count.toLocaleString()} shown</span>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
 
       {loading && orders.length === 0 ? (
-        <Card className="p-12 text-center text-sm text-muted-foreground">
-          <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 opacity-50" />
-          Loading orders…
-        </Card>
+        <div className="kv-panel kv-empty">Loading orders…</div>
       ) : orders.length === 0 ? (
-        <Card className="p-12 text-center text-sm text-muted-foreground">
-          <Package className="h-8 w-8 mx-auto mb-2 opacity-40" />
-          No orders match that filter yet.
-        </Card>
+        <div className="kv-panel kv-empty">
+          <strong>No orders match that filter.</strong>
+          <span>The latest orders appear here the moment a buyer checks out.</span>
+        </div>
       ) : (
-        <Card className="overflow-hidden p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[120px]">Order</TableHead>
-                <TableHead>Store</TableHead>
-                <TableHead>Buyer</TableHead>
-                <TableHead className="max-w-[200px]">Items</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-[140px]">Placed</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Store</th>
+                <th>Buyer</th>
+                <th>Items</th>
+                <th className="is-num">Total</th>
+                <th>Status</th>
+                <th>Placed</th>
+              </tr>
+            </thead>
+            <tbody>
               {orders.map((o) => (
-                <TableRow key={o.id}>
-                  <TableCell className="font-mono text-xs font-medium">
-                    {o.order_code ?? o.id.slice(0, 8)}
-                  </TableCell>
-                  <TableCell>
+                <tr key={o.id}>
+                  <td>
+                    <span className="kv-strong" style={{ fontFamily: 'var(--ac-font-mono, monospace)' }}>
+                      {o.order_code ?? o.id.slice(0, 8)}
+                    </span>
+                  </td>
+                  <td>
                     <a
-                      className="font-semibold text-primary hover:underline"
+                      className="kv-strong"
+                      style={{ color: 'var(--kv-blue)' }}
                       href={`${process.env.NEXT_PUBLIC_MARKETPLACE_URL || 'https://kwaravend.ng'}/s/${o.stores?.slug ?? ''}`}
                       target="_blank"
                       rel="noreferrer"
                     >
                       {o.stores?.name ?? 'Store'}
                     </a>
-                  </TableCell>
-                  <TableCell>
-                    <span className="block font-semibold text-sm">{o.customer_name}</span>
-                    <span className="block font-mono text-xs text-muted-foreground">{o.customer_phone}</span>
-                  </TableCell>
-                  <TableCell className="max-w-[200px]">
+                  </td>
+                  <td>
+                    <span className="kv-strong">{o.customer_name}</span>
+                    <span className="kv-sub" style={{ fontFamily: 'var(--ac-font-mono, monospace)' }}>
+                      {o.customer_phone}
+                    </span>
+                  </td>
+                  <td>
                     {o.items.slice(0, 2).map((i, idx) => (
-                      <span key={idx} className="block text-xs text-muted-foreground">
+                      <span key={idx} className="kv-sub">
                         {i.quantity}× {i.title}
                       </span>
                     ))}
-                    {o.items.length > 2 && (
-                      <span className="block text-xs text-muted-foreground">+{o.items.length - 2} more</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-right font-mono font-semibold">{money(o.total_kobo)}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5">
-                      {statusIcon(o.status)}
-                      <Badge variant={TONE[o.status] ?? 'secondary'}>{o.status}</Badge>
-                    </div>
+                    {o.items.length > 2 && <span className="kv-sub">+{o.items.length - 2} more</span>}
+                    {o.items.length === 0 && <span className="kv-sub">—</span>}
+                  </td>
+                  <td className="is-num">
+                    <span className="kv-strong">{money(o.total_kobo)}</span>
+                  </td>
+                  <td>
+                    <span className={`kv-pill is-${o.status}`}>{o.status}</span>
                     {o.payment_status && o.payment_status !== o.status && (
-                      <span className="mt-1 block text-xs text-muted-foreground">{o.payment_status}</span>
+                      <span className="kv-sub">{o.payment_status}</span>
                     )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{when(o.created_at)}</TableCell>
-                </TableRow>
+                  </td>
+                  <td>
+                    <span className="kv-sub" style={{ marginTop: 0 }}>
+                      {when(o.created_at)}
+                    </span>
+                  </td>
+                </tr>
               ))}
-            </TableBody>
-          </Table>
-        </Card>
+            </tbody>
+          </table>
+        </div>
       )}
 
       {count > orders.length && (
-        <p className="text-xs text-muted-foreground text-center">
+        <p className="kv-note" style={{ justifyContent: 'center' }}>
           Showing the latest {orders.length} of {count.toLocaleString()} matching orders.
         </p>
       )}
