@@ -43,6 +43,14 @@ interface Metrics {
     previewShown: number;
     topChips: Array<{ name: string; value: number }>;
   };
+  complaints: {
+    total: number;
+    open: number;
+    inProgress: number;
+    urgent: number;
+    resolved7d: number;
+    byType: Record<string, number>;
+  };
 }
 
 interface StoreDetail {
@@ -712,7 +720,7 @@ export function AdminConsole({ adminEmail }: { adminEmail: string }) {
           )}
 
           {section === 'overview' && (
-            <section aria-label="Platform overview">
+            <section aria-label="Platform overview" className="ac-overview">
               <div className="admin-section-head">
                 <div>
                   <span className="admin-eyebrow">Live platform</span>
@@ -790,6 +798,45 @@ export function AdminConsole({ adminEmail }: { adminEmail: string }) {
                         <span className="ac-strip-hint">{m.hint}</span>
                       </div>
                     ))}
+                  </div>
+
+                  {/* Support queue — the reports team has to work through. */}
+                  <div className="ac-queue">
+                    <div className="ac-queue-head">
+                      <div>
+                        <h3>Support queue</h3>
+                        <p>Complaints, disputes and bugs from buyers, sellers and visitors.</p>
+                      </div>
+                      <button type="button" className="admin-head-action" onClick={() => go('complaints')}>
+                        Open queue →
+                      </button>
+                    </div>
+                    <div className="ac-queue-stats">
+                      {([
+                        ['Open', metrics.complaints.open, 'awaiting first reply', 'amber'],
+                        ['In progress', metrics.complaints.inProgress, 'being handled', 'blue'],
+                        ['High priority', metrics.complaints.urgent, 'open + urgent/critical', 'red'],
+                        ['Resolved (7d)', metrics.complaints.resolved7d, 'closed this week', 'green'],
+                      ] as const).map(([label, value, hint, tone]) => (
+                        <div key={label} className={`ac-queue-stat tone-${tone}`}>
+                          <span className="ac-queue-label">{label}</span>
+                          <strong className="ac-queue-value">{value.toLocaleString()}</strong>
+                          <span className="ac-queue-hint">{hint}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="ac-queue-types">
+                      {(['complaint', 'dispute', 'bug'] as const).map((t) => (
+                        <span key={t} className="ac-queue-type">
+                          <span className={`ac-queue-dot is-${t}`} aria-hidden />
+                          {t === 'complaint' ? 'Complaints' : t === 'dispute' ? 'Disputes' : 'Bugs'}
+                          <strong>{metrics.complaints.byType[t] ?? 0}</strong>
+                        </span>
+                      ))}
+                      <span className="ac-queue-type is-total">
+                        {metrics.complaints.total.toLocaleString()} all time
+                      </span>
+                    </div>
                   </div>
 
                   <div className="ac-chart-grid">

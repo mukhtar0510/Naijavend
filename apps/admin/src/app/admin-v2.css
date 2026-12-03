@@ -421,11 +421,64 @@ body.ac-shell .admin-table .is-num { text-align: right; white-space: nowrap; }
   font-size: 12px;
   color: var(--ac-text);
 }
+/* Reply thread */
+.kv-thread {
+  margin: 12px 0 0 40px;
+  padding: 10px 12px;
+  border: 1px solid var(--ac-line-soft);
+  border-radius: 10px;
+  background: var(--ac-panel-2);
+}
+.kv-thread-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ac-dim);
+}
+.kv-reply {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--ac-line-soft);
+  background: var(--ac-panel);
+}
+.kv-reply-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--ac-dim);
+}
+.kv-reply-meta strong { color: var(--ac-text); font-size: 11.5px; }
+.kv-reply p {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ac-text);
+  white-space: pre-wrap;
+}
+.kv-reply-form { margin-top: 10px; }
+.kv-reply-form .kv-textarea { font-size: 12.5px; min-height: 64px; }
+.kv-reply-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 7px;
+}
+.kv-reply-hint { font-size: 10.5px; color: var(--ac-dim); }
 @media (max-width: 700px) {
   .kv-form-pair { grid-template-columns: 1fr; }
   .kv-complaint-msg,
   .kv-complaint-contact,
-  .kv-complaint-note { padding-left: 0; margin-left: 0; }
+  .kv-complaint-note,
+  .kv-thread { padding-left: 0; margin-left: 0; }
+  .kv-thread { padding: 10px 12px; }
 }
 
 /* Priority pills on complaints */

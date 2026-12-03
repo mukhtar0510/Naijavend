@@ -61,6 +61,46 @@ async function notifyOwner(input: {
   }
 }
 
+// Email the reporter that an admin replied (only when they left an address).
+async function notifyReporter(input: {
+  to: string;
+  title: string;
+  body: string;
+  adminEmail: string;
+}): Promise<void> {
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.EMAIL_FROM;
+  if (!key || !from || !input.to) return;
+  const esc = (s: string) =>
+    s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  try {
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from,
+        to: [input.to],
+        subject: `Re: ${input.title} — Kwaravend support`,
+        text: [
+          `Kwaravend support replied to your report "${input.title}".`,
+          '',
+          input.body,
+          '',
+          'Reply to this email if you need anything else.',
+        ].join('\n'),
+        html: `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#0a0f1a">
+          <p>Kwaravend support replied to your report <strong>${esc(input.title)}</strong>.</p>
+          <blockquote style="margin:12px 0;padding:10px 14px;border-left:3px solid #1456e0;background:#f5f6f9;white-space:pre-wrap">${esc(input.body)}</blockquote>
+          <p style="color:#4b5568;font-size:12px">Reply to this email if you need anything else.</p>
+        </div>`,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    // Reply delivery failures never block the reply itself.
+  }
+}
+
 export async function GET(req: NextRequest) {
   const actor = await requireAdminActor();
   if ('error' in actor) return apiError(actor.status, 'forbidden', actor.error);
@@ -71,8 +111,11 @@ export async function GET(req: NextRequest) {
   try {
     let query = actor.svc
       .from('complaints')
-      .select('id, type, title, message, reporter_role, reporter_email, reporter_phone, priority, status, admin_note, created_at, updated_at')
+      .select(
+        'id, type, title, message, reporter_role, reporter_email, reporter_phone, priority, status, admin_note, created_at, updated_at, complaint_replies ( id, author, author_email, body, created_at )',
+      )
       .order('created_at', { ascending: false })
+      .order('created_at', { referencedTable: 'complaint_replies', ascending: true })
       .limit(200);
     if (TYPES.has(type)) query = query.eq('type', type);
     if (STATUSES.has(status)) query = query.eq('status', status);
@@ -115,6 +158,48 @@ export async function POST(req: NextRequest) {
     body = (await req.json()) as Record<string, unknown>;
   } catch {
     return apiError(400, 'invalid_json', 'Request body must be JSON.');
+  }
+
+  // Reply to an existing complaint.
+  if (typeof body.id === 'string' && body.id && typeof body.reply === 'string') {
+    const id = clean(body.id, 40);
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return apiError(400, 'invalid_id', 'Invalid complaint.');
+    const reply = clean(body.reply, 4000);
+    if (reply.length < 1) return apiError(422, 'reply_empty', 'Write a reply first.');
+
+    try {
+      const { data: complaint, error: findError } = await actor.svc
+        .from('complaints')
+        .select('id, title, reporter_email, status')
+        .eq('id', id)
+        .maybeSingle();
+      if (findError) return apiError(500, 'query_failed', findError.message);
+      if (!complaint) return apiError(404, 'not_found', 'Complaint not found.');
+
+      const { data, error } = await actor.svc
+        .from('complaint_replies')
+        .insert({ complaint_id: id, author: 'admin', author_email: actor.email, body: reply })
+        .select('id, author, author_email, body, created_at')
+        .single();
+      if (error) return apiError(500, 'reply_failed', error.message);
+
+      await actor.svc.from('complaints').update({ updated_at: new Date().toISOString() }).eq('id', id);
+      await audit(actor.email, 'complaint_replied', { userId: null }, { complaintId: id });
+
+      const emailed = Boolean(complaint.reporter_email);
+      if (complaint.reporter_email) {
+        void notifyReporter({
+          to: complaint.reporter_email,
+          title: complaint.title,
+          body: reply,
+          adminEmail: actor.email,
+        });
+      }
+
+      return apiOk({ reply: data, emailed }, 201);
+    } catch (err) {
+      return internalError('admin-complaints-reply', err);
+    }
   }
 
   // Update an existing complaint's status / note.

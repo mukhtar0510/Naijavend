@@ -25,7 +25,7 @@ export async function GET() {
   // Onboarding funnel: last 30 days of tracked events, aggregated client-side below.
   const funnelStart = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [users, stores, listings, orders, reviews, newUsers24, newStores7, paidOrders, banned, storeRows, orderRows, userRows, mrrStoreRows, funnelRows, newStores30] =
+  const [users, stores, listings, orders, reviews, newUsers24, newStores7, paidOrders, banned, storeRows, orderRows, userRows, mrrStoreRows, funnelRows, newStores30, complaintsOpen, complaintsProgress, complaintsUrgent, complaintsResolved7, complaintTypeRows, complaintsTotal] =
     await Promise.all([
       svc.from('users_overview').select('id', { count: 'exact', head: true }),
       svc.from('stores').select('id', { count: 'exact', head: true }),
@@ -46,6 +46,21 @@ export async function GET() {
         .gte('created_at', funnelStart)
         .limit(20_000),
       svc.from('stores').select('owner_id, created_at').gte('created_at', funnelStart),
+      // Support queue summary: open / in progress / urgent + last-7-day resolutions.
+      svc.from('complaints').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+      svc.from('complaints').select('id', { count: 'exact', head: true }).eq('status', 'in_progress'),
+      svc
+        .from('complaints')
+        .select('id', { count: 'exact', head: true })
+        .in('priority', ['high', 'critical'])
+        .neq('status', 'resolved'),
+      svc
+        .from('complaints')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'resolved')
+        .gte('updated_at', weekAgo),
+      svc.from('complaints').select('type'),
+      svc.from('complaints').select('id', { count: 'exact', head: true }),
     ]);
 
   // ---- Onboarding funnel (30d) ----
@@ -158,6 +173,12 @@ export async function GET() {
   const currentMrrKobo = months[months.length - 1]?.mrrKobo ?? 0;
   const growthStores = (mrrStoreRows.data ?? []).filter((s) => s.plan === 'growth').length;
 
+  // Complaints by type (all statuses, lifetime).
+  const complaintTypes: Record<string, number> = { complaint: 0, dispute: 0, bug: 0 };
+  for (const row of (complaintTypeRows.data ?? []) as Array<{ type: string }>) {
+    complaintTypes[row.type] = (complaintTypes[row.type] ?? 0) + 1;
+  }
+
   return apiOk({
     users: users.count ?? 0,
     stores: stores.count ?? 0,
@@ -175,5 +196,13 @@ export async function GET() {
     revenue30d: revDays,
     mrr: { currentKobo: currentMrrKobo, growthStores, months },
     funnel,
+    complaints: {
+      total: complaintsTotal.count ?? 0,
+      open: complaintsOpen.count ?? 0,
+      inProgress: complaintsProgress.count ?? 0,
+      urgent: complaintsUrgent.count ?? 0,
+      resolved7d: complaintsResolved7.count ?? 0,
+      byType: complaintTypes,
+    },
   });
 }

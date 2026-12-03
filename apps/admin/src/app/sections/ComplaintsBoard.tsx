@@ -1,7 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Bug, Mail, RefreshCw, ThumbsDown } from 'lucide-react';
+import { AlertTriangle, Bug, Mail, MessageSquare, RefreshCw, Send, ThumbsDown } from 'lucide-react';
+
+type Reply = {
+  id: string;
+  author: 'admin' | 'reporter';
+  author_email: string | null;
+  body: string;
+  created_at: string;
+};
 
 type Complaint = {
   id: string;
@@ -15,6 +23,7 @@ type Complaint = {
   priority: 'low' | 'medium' | 'high' | 'critical';
   status: 'open' | 'in_progress' | 'resolved';
   admin_note: string;
+  complaint_replies?: Reply[];
 };
 
 const TYPE_META: Record<string, { label: string; icon: typeof Bug }> = {
@@ -52,6 +61,8 @@ export function ComplaintsBoard() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyingId, setReplyingId] = useState<string | null>(null);
 
   // New complaint form
   const [showForm, setShowForm] = useState(false);
@@ -119,6 +130,30 @@ export function ComplaintsBoard() {
       setError((err as Error).message);
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function sendReply(id: string) {
+    const reply = (replyDrafts[id] ?? '').trim();
+    if (!reply || replyingId) return;
+    setReplyingId(id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch('/api/admin/complaints', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, reply }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body?.error?.message ?? 'Could not send reply.');
+      setReplyDrafts((d) => ({ ...d, [id]: '' }));
+      setNotice(body?.emailed ? 'Reply sent and emailed to the reporter.' : 'Reply added to the complaint.');
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setReplyingId(null);
     }
   }
 
@@ -377,6 +412,7 @@ export function ComplaintsBoard() {
           {complaints.map((c) => {
             const meta = TYPE_META[c.type] ?? TYPE_META.complaint;
             const Icon = meta.icon;
+            const replies = c.complaint_replies ?? [];
             return (
               <article key={c.id} className="kv-panel kv-complaint">
                 <header className="kv-dispute-head">
@@ -413,6 +449,64 @@ export function ComplaintsBoard() {
                 )}
 
                 {c.admin_note && <p className="kv-complaint-note">{c.admin_note}</p>}
+
+                <div className="kv-thread">
+                  <div className="kv-thread-head">
+                    <MessageSquare size={14} />
+                    <span>
+                      {replies.length === 0
+                        ? 'No replies yet'
+                        : `${replies.length} repl${replies.length === 1 ? 'y' : 'ies'}`}
+                    </span>
+                  </div>
+
+                  {replies.map((r) => (
+                    <div key={r.id} className="kv-reply">
+                      <div className="kv-reply-meta">
+                        <strong>{r.author === 'admin' ? 'Kwaravend support' : 'Reporter'}</strong>
+                        <time dateTime={r.created_at}>
+                          {new Date(r.created_at).toLocaleString('en-NG', {
+                            day: '2-digit',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </time>
+                      </div>
+                      <p>{r.body}</p>
+                    </div>
+                  ))}
+
+                  <div className="kv-reply-form">
+                    <textarea
+                      className="kv-textarea"
+                      rows={2}
+                      placeholder={
+                        c.reporter_email
+                          ? `Reply to ${c.reporter_email} — it is emailed to them too`
+                          : 'Reply to this complaint (no reporter email on file)'
+                      }
+                      maxLength={4000}
+                      value={replyDrafts[c.id] ?? ''}
+                      onChange={(e) => setReplyDrafts((d) => ({ ...d, [c.id]: e.target.value }))}
+                      aria-label={`Reply to ${c.title}`}
+                    />
+                    <div className="kv-reply-actions">
+                      <span className="kv-reply-hint">
+                        {c.reporter_email ? 'Emailed to reporter' : 'Internal only'}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={replyingId === c.id || !(replyDrafts[c.id] ?? '').trim()}
+                        onClick={() => void sendReply(c.id)}
+                      >
+                        <Send size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+                        {replyingId === c.id ? 'Sending…' : 'Send reply'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
 
                 <div className="kv-actions">
                   {c.status === 'open' && (
