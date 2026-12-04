@@ -452,10 +452,10 @@ export function DesignStudio({ initial }: { initial: StudioInitial }) {
       <div className="ds-workspace">
         <aside className="ds-preview" aria-label="Live preview of your store">
           <div className="ds-preview-head">
-            <strong>Live preview</strong>
-            <span>
-              {tpl?.name ?? 'Modern'} layout{dirty ? ' · not saved yet' : ''}
-            </span>
+            <strong>
+              Live preview {dirty && <span className="ds-preview-status">Not saved yet</span>}
+            </strong>
+            <span>{tpl?.name ?? 'Modern'} layout</span>
           </div>
           <div className="sdg-browser">
             <div className="sdg-browser-bar">
