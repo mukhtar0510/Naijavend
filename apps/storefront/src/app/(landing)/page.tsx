@@ -20,6 +20,7 @@ import { StoreDesigner } from '@/components/brand/StoreDesigner';
 export const metadata: Metadata = {
   title: { absolute: `${BRAND.name} — storefronts in ${BRAND.launchRegion.city}` },
   description: BRAND.description,
+  alternates: { canonical: '/' },
 };
 
 export const revalidate = 3600;

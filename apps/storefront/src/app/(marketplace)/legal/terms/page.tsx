@@ -1,6 +1,7 @@
 export const metadata = {
   title: 'Terms of Service',
   description: 'The user agreement governing the use of Kwaravend by buyers and sellers.',
+  alternates: { canonical: '/legal/terms' },
 };
 
 const SECTIONS: Array<{ h: string; p: string[] }> = [

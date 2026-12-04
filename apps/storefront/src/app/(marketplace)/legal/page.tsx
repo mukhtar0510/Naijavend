@@ -4,6 +4,7 @@ import Link from 'next/link';
 export const metadata = {
   title: 'Legal',
   description: 'Kwaravend legal documents: privacy policy, terms of service and cookies policy.',
+  alternates: { canonical: '/legal' },
 };
 
 export default function LegalIndex() {

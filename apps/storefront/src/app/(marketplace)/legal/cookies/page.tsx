@@ -1,6 +1,7 @@
 export const metadata = {
   title: 'Cookies Policy',
   description: 'The cookies and local storage Kwaravend uses, and why.',
+  alternates: { canonical: '/legal/cookies' },
 };
 
 const COOKIES: Array<{ name: string; type: string; purpose: string }> = [

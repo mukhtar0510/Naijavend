@@ -2,6 +2,7 @@ import { BRAND } from '@idevtenancy/shared';
 export const metadata = {
   title: 'Privacy Policy',
   description: 'How Kwaravend collects, uses and protects your personal data.',
+  alternates: { canonical: '/legal/privacy' },
 };
 
 const SECTIONS: Array<{ h: string; p: string[] }> = [

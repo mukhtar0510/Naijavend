@@ -25,7 +25,13 @@ import { CategoryIcon } from '@/lib/categories';
 import { Search as IcSearch, Truck as IcTruck } from 'lucide-react';
 
 export const revalidate = 60; // ISR — static-fast, invalidated on seller writes via revalidatePath
-export const metadata = { title: 'Discover' };
+export const metadata = {
+  title: 'Discover stores in Ilorin',
+  description:
+    'Browse Ilorin stores on Kwaravend by category: see who is open now, compare prices in naira, and order or chat on WhatsApp.',
+  // Filtered views (?category=, ?q=, ?open=, ?view=) all consolidate to /discover.
+  alternates: { canonical: '/discover' },
+};
 
 const CATEGORIES = STORE_CATEGORIES;
 

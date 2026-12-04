@@ -12,7 +12,14 @@ import type { Store, StoreRatingStats, StoreTheme } from '@idevtenancy/shared';
 import { MapPin as IcMapPin, Sparkles as IcSparkles, Truck as IcTruck } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Search' };
+export const metadata = {
+  title: 'Search',
+  description: 'Search products, services, courses and stores across Ilorin on Kwaravend.',
+  alternates: { canonical: '/search' },
+  // Internal search results are thin, endlessly varied pages; Google asks sites
+  // not to index them. Links on them are still followed.
+  robots: { index: false, follow: true },
+};
 
 const KINDS = new Set(['all', 'product', 'service', 'digital', 'course', 'store']);
 

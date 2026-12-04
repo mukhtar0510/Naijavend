@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   title: 'Home — shop Ilorin stores',
   description:
     'Kwaravend Home: see which Ilorin stores are open near you, with prices in naira, and order, book or chat on WhatsApp.',
+  alternates: { canonical: '/home' },
 };
 
 // PostgREST one-to-one embeds return objects, one-to-many arrays — normalise both.

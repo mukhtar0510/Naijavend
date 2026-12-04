@@ -27,6 +27,7 @@ export const metadata = {
   title: 'Store rankings in Ilorin',
   description:
     'The top-rated stores and service providers in Ilorin, Kwara State, ranked by verified customer reviews. Browse overall or by trade.',
+  alternates: { canonical: '/rankings' },
 };
 
 const KWARA_BOUNDS = { minLat: 7.8, maxLat: 10.2, minLng: 2.6, maxLng: 6.2 };

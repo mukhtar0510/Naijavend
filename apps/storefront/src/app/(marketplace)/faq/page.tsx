@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: 'Frequently asked questions',
   description:
     'How Kwaravend works — buying, selling, the blue tick, the map, POS, staff accounts and your privacy. Searchable answers in plain English.',
+  alternates: { canonical: '/faq' },
 };
 
 const HIGHLIGHTS = [

@@ -24,8 +24,12 @@ import { PwaRegister } from '@/components/PwaRegister';
 import { LanguageDock } from '@/components/LanguageDock';
 import { AiFab } from '@/components/AiFab';
 import { MotionProvider } from '@/components/motion/MotionProvider';
+import { siteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
+  // Resolves relative canonical / Open Graph URLs to the production origin, so
+  // every page can declare `alternates: { canonical: '/path' }`.
+  metadataBase: new URL(siteUrl()),
   title: {
     default: `${BRAND.name} — discover local stores in ${BRAND.launchRegion.city}`,
     template: `%s · ${BRAND.name}`,

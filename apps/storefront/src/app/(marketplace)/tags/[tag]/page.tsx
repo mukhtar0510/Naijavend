@@ -15,6 +15,7 @@ export function generateMetadata({ params }: { params: { tag: string } }): Metad
   return {
     title: tag ? `#${tag}` : 'Hashtag',
     description: tag ? `Listings tagged #${tag} from Ilorin stores on Kwaravend, best sellers first.` : undefined,
+    alternates: tag ? { canonical: `/tags/${encodeURIComponent(tag)}` } : undefined,
   };
 }
 

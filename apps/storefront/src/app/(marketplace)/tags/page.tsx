@@ -8,6 +8,7 @@ export const revalidate = 300;
 export const metadata = {
   title: 'Hashtags',
   description: 'Trending hashtags on Kwaravend listings in Ilorin.',
+  alternates: { canonical: '/tags' },
 };
 
 export default async function TagsPage() {

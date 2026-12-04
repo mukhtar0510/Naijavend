@@ -20,6 +20,7 @@ export const metadata: Metadata = {
   title: 'About Kwaravend — who we build for and what we believe',
   description:
     'The story behind Kwaravend: why every Ilorin seller deserves a real storefront, the three principles we build by, the rules that make a blue tick mean something, and how the product grew.',
+  alternates: { canonical: '/about' },
 };
 
 export const revalidate = 3600;

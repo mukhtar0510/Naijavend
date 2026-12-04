@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'All products',
   description: 'Products and services from every Ilorin store on Kwaravend, in one place.',
+  alternates: { canonical: '/products' },
 };
 
 const PAGE = 36;

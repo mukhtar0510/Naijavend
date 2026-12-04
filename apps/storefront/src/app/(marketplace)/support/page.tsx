@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: 'Complaints & support',
   description:
     'Report a problem, dispute an order, or flag a bug on Kwaravend. Buyers and sellers can tell us what went wrong — every report reaches the Kwaravend team.',
+  alternates: { canonical: '/support' },
 };
 
 const WHAT = [
