@@ -13,8 +13,14 @@ function flag(name: string, fallback = false): boolean {
 }
 
 export const FEATURES = {
-  /** Dropshipper workflow: supplier copy, badges and shipping windows. */
-  dropshipperMode: flag('DROPSHIPPER'),
+  /**
+   * Dropshipper workflow: the Settings section for the tag and supplier note,
+   * plus the badge and "Shipping & suppliers" card on the store page.
+   * ON by default since 4 Dec 2026: onboarding, search, Discover and the store
+   * header already showed the tag, so sellers could set it but not edit it or
+   * show their shipping note. Set NEXT_PUBLIC_FLAG_DROPSHIPPER=off to hide it.
+   */
+  dropshipperMode: flag('DROPSHIPPER', true),
   /**
    * Public rankings page and the weighted ranking chips on store pages.
    * ON by default: rankings now ship scoped to Kwara State, so the board is
