@@ -557,7 +557,7 @@ export default function OnboardingPage() {
                   <span>
                     <strong>I ship from a supplier (dropshipping)</strong>
                     <span className="ob-type-hint">
-                      Get a verified Dropshipper tag and a shipping card on your store. No shop address needed. Supplier details can be added later.
+                      Get a Dropshipper tag and a shipping card on your store. No shop address needed. Supplier details can be added later.
                     </span>
                   </span>
                   <span className="ob-dropship-mark" aria-hidden>{isDropshipper ? <IcCheck className="ico-inline" aria-hidden /> : ''}</span>

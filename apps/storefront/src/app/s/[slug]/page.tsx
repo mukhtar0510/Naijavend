@@ -252,9 +252,10 @@ export default async function StorePage({ params }: { params: { slug: string } }
 
       <div className="container store-body" style={{ padding: '28px 20px' }}>
       {/* Reach section: map, delivery/pickup info and business hours */}
-      {(store.latitude != null && store.longitude != null) || store.delivery_info || hoursList ? (
+      {/* A dropshipper may have no shop address, so their shipping card alone opens this section. */}
+      {(store.latitude != null && store.longitude != null) || store.delivery_info || hoursList || (FEATURES.dropshipperMode && store.is_dropshipper) ? (
         <section id="reach" className="store-section" style={{ marginBottom: 40 }}>
-          <h2>Reach & visit</h2>
+          <h2>{(store.latitude != null && store.longitude != null) || hoursList ? 'Reach & visit' : 'Shipping & delivery'}</h2>
           <div className="reach-grid">
             {store.latitude != null && store.longitude != null && (
               <div>

@@ -184,7 +184,7 @@ export default async function StoreSiteLayout({
               <img className="store-masthead-logo" src={brandLogo} alt="" />
             )}
             <span className="store-masthead-name">{store.name}</span>
-            {s.is_dropshipper && <span className="badge badge-dropship" title="Verified dropshipper">Dropshipper</span>}
+            {s.is_dropshipper && <span className="badge badge-dropship" title="Ships from a supplier">Dropshipper</span>}
             <OpenBadge hours={s.business_hours} />
             <SocialRow links={socials} storeName={store.name} />
           </span>

@@ -476,7 +476,7 @@ export function SettingsForm({ store, whatsapp }: { store: StoreSettings; whatsa
         <h2 style={{ fontSize: 18 }}>Dropshipper</h2>
         <p className="hint" style={{ marginTop: 0 }}>
           Sell products that ship from a supplier (local or abroad)? Turn this on to get a
-          verified <strong>Dropshipper</strong> tag on your store and marketplace cards, plus a
+          <strong>Dropshipper</strong> tag on your store and marketplace cards, plus a
           dedicated shipping-times card on your store site. You don&apos;t need a shop address: leave
           the location above empty and your store simply won&apos;t show a map.
         </p>
